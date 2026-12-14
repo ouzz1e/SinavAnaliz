@@ -117,8 +117,8 @@ public class DerslerController(AppDbContext db, DersServisi servis, DonemBaglami
         var donem = await donemBaglami.SeciliDonemAsync();
         if (donem == null)
         {
-            TempData["Hata"] = "Önce bir dönem tanımlayın.";
-            return RedirectToAction("Index", "Donemler");
+            TempData["Hata"] = "Dekanlığın önce bir dönem açması gerekiyor.";
+            return RedirectToAction(nameof(Index));
         }
 
         var bolumId = await BolumIdAsync();
