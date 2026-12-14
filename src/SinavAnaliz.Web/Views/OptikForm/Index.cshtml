@@ -39,7 +39,7 @@
                     </form>
                     <form asp-action="Karar" method="post" onsubmit="return confirm('Bu format yürürlüğe girecek. Onaylıyor musunuz?')">
                         <input type="hidden" name="id" value="@b.Id" />
-                        <button name="onay" value="true" class="btn btn-sm btn-primary">Onayla ve yürürlüğe koy</button>
+                        <button name="onay" value="true" class="btn btn-sm btn-primary">Yürürlüğe koy</button>
                     </form>
                 </div>
             }
@@ -57,7 +57,7 @@
         <span class="me-auto">@(Model.Yururlukte?.Ad ?? "Tanımlı format yok")</span>
         @if (Model.Yururlukte?.Onaylayan is { } onaylayan)
         {
-            <span class="small text-body-secondary fw-normal">Onaylayan: @onaylayan.AdSoyad · @Model.Yururlukte.OnayTarihi?.ToString("dd.MM.yyyy")</span>
+            <span class="small text-body-secondary fw-normal">Yürürlüğe koyan: @onaylayan.AdSoyad · @Model.Yururlukte.OnayTarihi?.ToString("dd.MM.yyyy")</span>
         }
     </div>
     @if (Model.Yururlukte != null)
@@ -72,7 +72,7 @@
         <div class="kart-baslik">Geçmiş</div>
         <div class="table-responsive">
             <table class="table tablo align-middle mb-0">
-                <thead><tr><th>Format</th><th>Öneren</th><th>Karar</th><th>Not</th></tr></thead>
+                <thead><tr><th>Format</th><th>Oluşturan</th><th>Karar</th><th>Not</th></tr></thead>
                 <tbody>
                 @foreach (var s in Model.Gecmis)
                 {

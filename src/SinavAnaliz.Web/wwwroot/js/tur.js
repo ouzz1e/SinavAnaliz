@@ -69,7 +69,7 @@
         },
         {
             bolum: 1, ekran: 'optik', hedef: '#t-optik-yukle', baslik: '1 · Optik dosyası',
-            metin: 'Optik okuyucunun ürettiği .txt dosyası yüklenir. Satır düzeni koda gömülü değildir; dekanlığın onayladığı ' +
+            metin: 'Optik okuyucunun ürettiği .txt dosyası yüklenir. Satır düzeni koda gömülü değildir; dekanlığın yürürlüğe koyduğu ' +
                 '<strong>optik form formatına</strong> göre okunur. Format değişirse program değişmez.'
         },
         {

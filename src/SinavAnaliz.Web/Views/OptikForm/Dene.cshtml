@@ -16,7 +16,7 @@
     <select name="sablonId" class="form-select" aria-label="Format">
         @foreach (var sb in Model.Sablonlar)
         {
-            <option value="@sb.Id" selected="@(sb.Id == Model.SablonId)">@sb.Ad (@(sb.Yururlukte ? "yürürlükte" : "onay bekliyor"))</option>
+            <option value="@sb.Id" selected="@(sb.Id == Model.SablonId)">@sb.Ad (@(sb.Yururlukte ? "yürürlükte" : "taslak"))</option>
         }
     </select>
     <input type="file" name="dosya" accept=".txt,.dat" class="form-control" aria-label="Optik dosyası" required />

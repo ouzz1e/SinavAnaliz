@@ -6,8 +6,8 @@ using SinavAnaliz.Domain.Enums;
 namespace SinavAnaliz.Services.Dosya;
 
 /// <summary>
-/// Optik form formatı yönetimi. Sistem yöneticisi veya bölüm başkanı yeni format önerir;
-/// dekan onaylayınca yürürlüğe girer ve önceki format yürürlükten kalkar.
+/// Optik form formatı yönetimi. Dekanlık yeni formatı taslak olarak oluşturur, bir dosyayla dener ve
+/// yürürlüğe koyar; önceki format yürürlükten kalkar.
 /// Daha önce girilmiş sınavlar kendi formatlarıyla (Sinav.OptikFormSablonuId) okunmaya devam eder.
 /// </summary>
 public class OptikFormServisi(AppDbContext db, IslemKaydiServisi islemKaydi)
@@ -45,8 +45,8 @@ public class OptikFormServisi(AppDbContext db, IslemKaydiServisi islemKaydi)
     public async Task<IslemSonucu> KararVerAsync(int id, int dekanId, bool onay, string? redGerekcesi)
     {
         var sablon = await db.OptikFormSablonlari.FindAsync(id);
-        if (sablon == null) return IslemSonucu.Hata("Öneri bulunamadı.");
-        if (sablon.OnayDurumu != OnayDurumu.Beklemede) return IslemSonucu.Hata("Bu öneri için daha önce karar verilmiş.");
+        if (sablon == null) return IslemSonucu.Hata("Taslak bulunamadı.");
+        if (sablon.OnayDurumu != OnayDurumu.Beklemede) return IslemSonucu.Hata("Bu taslak için daha önce karar verilmiş.");
         if (!onay && string.IsNullOrWhiteSpace(redGerekcesi)) return IslemSonucu.Hata("Reddetme gerekçesi yazın.");
 
         sablon.OnayDurumu = onay ? OnayDurumu.Onaylandi : OnayDurumu.Reddedildi;

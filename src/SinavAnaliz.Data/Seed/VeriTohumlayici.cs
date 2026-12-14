@@ -143,10 +143,24 @@ public class VeriTohumlayici(
 
     private async Task VarsayilanOptikSablonAsync()
     {
-        if (await db.OptikFormSablonlari.AnyAsync(s => s.Ad == GercekFormatAdi)) return;
-
-        var yonetici = (await kullanicilar.GetUsersInRoleAsync(Roller.SistemYoneticisi)).FirstOrDefault();
+        // Optik ana şablon Dekanlığın işidir; dekan hesabı varsa şablon onun adına kaydedilir.
+        var dekan = (await kullanicilar.GetUsersInRoleAsync(Roller.Dekan)).FirstOrDefault();
+        var bilgiIslem = await kullanicilar.GetUsersInRoleAsync(Roller.SistemYoneticisi);
+        var yonetici = dekan ?? bilgiIslem.FirstOrDefault();
         if (yonetici == null) return;
+
+        var mevcut = await db.OptikFormSablonlari.FirstOrDefaultAsync(s => s.Ad == GercekFormatAdi);
+        if (mevcut != null)
+        {
+            // Önceki kurulumlarda Bilgi İşlem adına kaydedilmiş başlangıç şablonunu Dekanlığa aktar.
+            if (dekan != null && bilgiIslem.Any(k => k.Id == mevcut.OnerenId))
+            {
+                mevcut.OnerenId = dekan.Id;
+                if (mevcut.OnaylayanId != null) mevcut.OnaylayanId = dekan.Id;
+                await db.SaveChangesAsync();
+            }
+            return;
+        }
 
         // Hocanın verdiği gerçek optik okuyucu çıktısına göre (varsayılanlar OptikFormSablonu'nda).
         // Daha önce toplantı notlarındaki tahmini "Varsayılan format" yürürlükteyse onun yerine geçer;
