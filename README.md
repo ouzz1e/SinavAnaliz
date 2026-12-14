@@ -36,14 +36,17 @@ başkanı bölümün, öğretim elemanı kendisinin ve yardımcılarının kayı
 
 ## Yerelde çalıştırma
 
-Gereksinimler: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), SQL Server Express (ya da LocalDB),
-EF Core aracı (`dotnet tool install -g dotnet-ef`).
+Gereksinimler: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) ve SQL Server Express (ya da LocalDB).
+Başka bir araç ya da ayar gerekmez; migration'lar açılışta otomatik uygulanır.
 
 ```bash
+git clone https://github.com/ouzz1e/SinavAnaliz.git
+cd SinavAnaliz
 dotnet run --project src/SinavAnaliz.Web --launch-profile http
 ```
 
-Tarayıcıda <http://localhost:5080>. İlk açılışta `SinavAnaliz` veritabanı oluşturulur. SQL Server Express yoksa
+Tarayıcıda <http://localhost:5080>. İlk açılışta `SinavAnaliz` veritabanı ve demo verisi oluşturulur; demo hesapların
+şifreleri **konsola bir kez yazılır** (`[Demo hesap] hoca@selcuk.edu.tr  sifre: …`). SQL Server Express yoksa
 `appsettings.json` içindeki bağlantıyı `Server=(localdb)\\MSSQLLocalDB;Database=SinavAnaliz;Trusted_Connection=True;MultipleActiveResultSets=true` yapın.
 
 **Tanıtım turu:** giriş ekranındaki "Sistemi tanıyın" bağlantısı (<http://localhost:5080/Tanitim>). Giriş gerektirmez,
@@ -52,12 +55,16 @@ veritabanından bir şey okumaz; bütün veriler örnektir.
 ### Demo verisi (yalnızca geliştirme ortamı)
 
 `appsettings.Development.json` içinde `Tohum:DemoVeri = true` olduğu için yerelde örnek fakülte, bölüm, dönemler, ders,
-öğrenciler ve sınavlar oluşturulur. Demo hesapların e-postaları aynı dosyadadır; **şifreler depoda tutulmaz**,
-geliştiricinin bilgisayarındaki user-secrets deposundadır:
+öğrenciler ve sınavlar oluşturulur. Demo hesaplar: `yonetici@` (Bilgi İşlem), `dekan@`, `bolumbaskani@`, `hoca@`
+(hepsi `@selcuk.edu.tr`). **Şifreler depoda tutulmaz:** user-secrets'ta verilmemişse ilk açılışta rastgele üretilip konsola
+yazılır. Kalıcı şifre vermek için (sıra dosyadaki sırayla aynı):
 
 ```bash
-dotnet user-secrets set "Tohum:Kullanicilar:0:Sifre" "<şifre>" --project src/SinavAnaliz.Web   # sıra dosyadaki sırayla aynı
+dotnet user-secrets set "Tohum:Kullanicilar:0:Sifre" "<şifre>" --project src/SinavAnaliz.Web
 ```
+
+Şifreler veritabanı ilk oluşturulurken kullanılır; sıfırdan başlamak için `SinavAnaliz` veritabanını silip uygulamayı
+yeniden çalıştırın.
 
 Canlı ortamda demo verisi **yoktur** (aşağıya bakın).
 

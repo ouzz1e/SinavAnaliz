@@ -105,9 +105,15 @@ public class VeriTohumlayici(
     {
         if (await kullanicilar.FindByEmailAsync(t.Eposta) != null) return;
         if (string.IsNullOrEmpty(t.Sifre))
-            throw new InvalidOperationException(
-                $"Tohum kullanıcının şifresi tanımlı değil ({t.Eposta}). Şifreler dosyada tutulmaz; geliştirme ortamında " +
-                "\"dotnet user-secrets set Tohum:Kullanicilar:<sıra>:Sifre <şifre> --project src/SinavAnaliz.Web\" ile verin.");
+        {
+            if (!demo)
+                throw new InvalidOperationException(
+                    $"İlk hesabın şifresi tanımlı değil ({t.Eposta}). Şifreler dosyada tutulmaz; canlıda " +
+                    "\"Tohum__Kullanicilar__<sıra>__Sifre\" ortam değişkeniyle verin.");
+            // Yerel demo: şifre user-secrets'ta verilmemişse rastgele üretilir ve yalnızca konsola bir kez yazılır.
+            t.Sifre = RastgeleSifre();
+            Console.WriteLine($"[Demo hesap] {t.Eposta}  sifre: {t.Sifre}");
+        }
 
         var kullanici = new Kullanici
         {
@@ -137,6 +143,12 @@ public class VeriTohumlayici(
                 $"Tohum kullanıcı oluşturulamadı ({t.Eposta}): " + string.Join("; ", sonuc.Errors.Select(e => e.Description)));
 
         await kullanicilar.AddToRolesAsync(kullanici, t.Roller);
+    }
+
+    private static string RastgeleSifre()
+    {
+        const string harfler = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        return "Demo-" + System.Security.Cryptography.RandomNumberGenerator.GetString(harfler, 8) + "7";
     }
 
     private const string GercekFormatAdi = "Selçuk optik formatı";

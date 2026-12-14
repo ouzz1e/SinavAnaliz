@@ -123,4 +123,3 @@ ve son durum. Ekran adları uygulamadaki menü adlarıdır.
 | Yapay zekâ önerilerinin doğruluğu | Gemini'nin ücretsiz kotasıyla çalışır; kota dolduğunda ya da belge taranmış (resim) bir PDF olduğunda öneri üretilemeyebilir. Bu durumda bütün işlemler elle yapılır. |
 | Word belgelerinde otomatik numaralandırma | Word'ün otomatik soru/şık numaraları metne geçmez; yapay zekâya sırayla saymasını söylüyoruz. Eşleme önerisi bu yüzden PDF belgelerde daha güvenilirdir. |
 | Kurumsal kimlik doğrulama (LDAP/SSO) | Üniversite servisine erişimimiz olmadığı için sistem kendi hesaplarını yönetir (geçici şifre, ilk girişte zorunlu değişim, tahmin edilemezlik kontrolü). |
-| Bologna'nın yeni sitesi | `bolognayeni.selcuk.edu.tr` adresinin güvenlik sertifikasının süresi dolmuş durumda (14.12.2026). Sistem sertifika denetimini atlamaz; eski siteye, o da yoksa kayıtlı kopyaya düşer. Eski sitede bulunmayan dersler için öğrenme çıktıları ders sayfasından elle eklenebilir. |
