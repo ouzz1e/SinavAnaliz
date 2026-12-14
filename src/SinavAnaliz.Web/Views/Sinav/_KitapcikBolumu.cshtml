@@ -1,0 +1,75 @@
+@model (KitapcikGirdisi Girdi, string? Optikten)
+@{
+    // Bir kitapçığın cevap anahtarı bölümü. Sunucuda ve "Kitapçık ekle" şablonunda (Kitapcik = "__K__") kullanılır.
+    // Alan adları gönderim anında Kitapciklar[0..n].X olarak numaralanır (data-alan).
+    var k = Model.Girdi.Kitapcik;
+}
+<section class="kart mb-4" data-kitapcik="@k">
+    <div class="kart-baslik d-flex align-items-center gap-2">
+        <span class="kitapcik-harfi">@k</span>
+        <span class="me-auto">@k kitapçığı</span>
+        @if (Model.Optikten != null && Model.Optikten != Model.Girdi.Cevaplar)
+        {
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-optikten="@Model.Optikten">Optikteki anahtarı getir</button>
+        }
+        @if (k != "A")
+        {
+            <button type="button" class="btn btn-sm btn-link text-danger" data-kitapcik-kaldir>Kaldır</button>
+        }
+    </div>
+    <div class="p-4">
+        <input type="hidden" data-alan="Kitapcik" value="@k" />
+        <label class="form-label">Doğru cevaplar <span class="fw-normal text-body-secondary">— yazın veya aşağıdan tıklayın</span></label>
+        <input data-alan="Cevaplar" value="@Model.Girdi.Cevaplar" class="form-control font-monospace text-uppercase cevap-girdisi"
+               placeholder="ABCDEABCDE…" autocomplete="off" spellcheck="false" aria-label="@k kitapçığı doğru cevaplar" data-cevap-girdisi />
+        <div class="sik-izgarasi mt-3" data-sik-izgarasi></div>
+
+        <div class="row g-3 mt-1">
+            <div class="col-md-6">
+                <label class="form-label">Birden fazla doğru şık</label>
+                <input data-alan="CokluDogrular" value="@Model.Girdi.CokluDogrular" class="form-control" placeholder="Örn. 7:AB; 12:CD" aria-label="@k çoklu doğru" />
+            </div>
+            @if (k != "A")
+            {
+                <div class="col-12">
+                    <label class="form-label">Soruların A kitapçığındaki karşılığı</label>
+                    <div class="input-group">
+                        <input data-alan="Siralama" value="@Model.Girdi.Siralama" class="form-control font-monospace" placeholder="Henüz girilmedi: tablodan seçin, yapıştırın ya da hazır sıralardan birini seçin"
+                               aria-label="@k soru sırası" data-siralama />
+                        <button type="button" class="btn btn-outline-secondary" data-yapistir-ac><i class="bi bi-clipboard me-1"></i>Tablodan yapıştır</button>
+                        <button type="button" class="btn btn-outline-secondary" data-ayni-sira title="1. soru A'nın 1. sorusu">Aynı sıra</button>
+                        <button type="button" class="btn btn-outline-secondary" data-ters-sira title="1. soru A'nın son sorusu">Ters sıra</button>
+                    </div>
+                    <div class="form-text">@(k)'nin 1., 2., 3.… sorusunun A'daki numarası, virgülle. Analiz A numarasıyla yapılır.</div>
+
+                    <label class="form-label mt-3">Şık sırası farklı olan sorular <span class="fw-normal text-body-secondary">— şıklar karıştırılmadıysa boş bırakın</span></label>
+                    <input data-alan="SikSiralamasi" value="@Model.Girdi.SikSiralamasi" class="form-control font-monospace text-uppercase" placeholder="Örn. 3:BACDE; 7:CABED"
+                           aria-label="@k şık sırası" data-sik-siralamasi autocomplete="off" spellcheck="false" />
+                    <div class="form-text">@(k) kitapçığının soru numarası : bu sorudaki A, B, C, D, E şıklarının A kitapçığındaki harfleri. Örn. 3:BACDE → @(k)'nin 3. sorusunun A şıkkı A kitapçığında B şıkkıdır. Öğrenci cevapları A harfine çevrilerek analiz edilir.</div>
+                    <div class="small mt-1" data-oneri-durumu></div>
+
+                    <div class="esleme-yapistir mt-2" data-yapistir-paneli hidden>
+                        <label class="form-label small mb-1">Sınavı hazırlayan programın soru eşleme tablosunu Excel'den kopyalayıp yapıştırın (başlık satırı olabilir)</label>
+                        <textarea class="form-control font-monospace" rows="4" data-yapistir-metni placeholder="A&#9;@k&#10;1&#9;14&#10;2&#9;15&#10;…"></textarea>
+                        <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
+                            <select class="form-select form-select-sm w-auto" data-yapistir-sirasi aria-label="Sütun sırası">
+                                <option value="AB">1. sütun A no, 2. sütun @k no</option>
+                                <option value="BA">1. sütun @k no, 2. sütun A no</option>
+                            </select>
+                            <button type="button" class="btn btn-sm btn-primary" data-yapistir-uygula>Uygula</button>
+                            <span class="small" data-yapistir-durumu></span>
+                        </div>
+                    </div>
+
+                    <details class="mt-3" data-esleme-kap open>
+                        <summary class="fw-semibold">Soru eşleme ızgarası <span class="small fw-normal" data-esleme-ozeti></span></summary>
+                        <div class="small text-body-secondary my-2">Her A sorusunun @(k) kitapçığında kaçıncı soru olduğunu seçin. Listede yalnızca doğru şıkkı aynı olan sorular çıkar.
+                            <label class="ms-2" title="Kitapçıklar arasında şıkların yeri de değiştiyse ya da anahtarda hata varsa işaretleyin"><input type="checkbox" class="form-check-input me-1" data-esleme-hepsi />Doğru şıkkı farklı soruları da listele</label>
+                        </div>
+                        <div class="esleme-izgarasi" data-esleme-izgarasi></div>
+                    </details>
+                </div>
+            }
+        </div>
+    </div>
+</section>

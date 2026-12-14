@@ -1,0 +1,35 @@
+@model EgitmenSecimiVM
+@{
+    ViewData["Title"] = "Eğitmenler";
+}
+<div class="sayfa-baslik">
+    <div>
+        <a asp-action="Acilislar" class="geri-baglanti"><i class="bi bi-arrow-left"></i> Dönemlik dersler</a>
+        <h1 class="h4 mb-1"><span class="ders-kodu me-2 align-middle">@Model.DersKodu</span>@Model.DersAdi</h1>
+        <p class="text-body-secondary mb-0">@Model.DonemAdi · Seçilen kişiler bu derste sınav girebilir ve not düzenleyebilir.</p>
+    </div>
+</div>
+
+<form asp-action="Egitmenler" method="post" class="kart" style="max-width: 720px">
+    <input type="hidden" name="id" value="@Model.AcilisId" />
+
+    <div class="p-3 border-bottom">
+        <input type="search" class="form-control" placeholder="İsim ara" aria-label="İsim ara" data-liste-filtre="#egitmen-listesi" />
+    </div>
+    <ul class="liste secim-listesi" id="egitmen-listesi">
+        @foreach (var a in Model.Adaylar.OrderByDescending(x => x.Secili))
+        {
+            <li>
+                <label class="d-flex align-items-center gap-3 w-100">
+                    <input type="checkbox" name="egitmenIdleri" value="@a.Id" class="form-check-input mt-0" checked="@a.Secili" />
+                    <span class="me-auto">@a.GorunenAd</span>
+                    <span class="small text-body-secondary">@a.Bolum</span>
+                </label>
+            </li>
+        }
+    </ul>
+    <div class="p-3 border-top d-flex justify-content-end gap-2">
+        <a asp-action="Acilislar" class="btn btn-outline-secondary">Vazgeç</a>
+        <button class="btn btn-primary">Kaydet</button>
+    </div>
+</form>

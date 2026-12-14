@@ -1,0 +1,126 @@
+@model PuanGirisiVM
+@{
+    ViewData["Title"] = $"{Model.Baslik.DersKodu} {Model.Baslik.TurAdi} · Puan girişi";
+    var tamamlandi = Model.Baslik.Durum == SinavDurumu.Tamamlandi;
+}
+<partial name="_SinavBasligi" model="Model.Baslik" />
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="kart p-3 h-100 small text-body-secondary">
+            <i class="bi bi-info-circle me-1"></i>
+            Kâğıtları okuyup her sorunun puanını girin. Sınava girmeyen öğrenciyi işaretleyin. Boş bırakılan hücre 0 sayılır.
+            İsterseniz Excel şablonunu indirip doldurup geri yükleyebilirsiniz.
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <form asp-action="PuanExceliYukle" asp-route-id="@Model.Baslik.SinavId" method="post" enctype="multipart/form-data" class="kart p-3 h-100">
+            <div class="d-flex gap-2 mb-2">
+                <a asp-action="PuanSablonu" asp-route-id="@Model.Baslik.SinavId" class="btn btn-sm btn-outline-secondary text-nowrap">
+                    <i class="bi bi-download me-1"></i>Excel şablonu
+                </a>
+                <input type="file" name="dosya" accept=".xlsx" class="form-control form-control-sm" aria-label="Doldurulmuş Excel" required />
+                <button class="btn btn-sm btn-outline-primary text-nowrap">Yükle</button>
+            </div>
+            @if (tamamlandi)
+            {
+                <input name="gerekce" maxlength="500" class="form-control form-control-sm" placeholder="Değişiklik gerekçesi (puan değişiyorsa zorunlu)" aria-label="Değişiklik gerekçesi" />
+            }
+        </form>
+    </div>
+</div>
+
+<form asp-action="PuanGirisi" asp-route-id="@Model.Baslik.SinavId" method="post">
+    <section class="kart mb-4">
+        <div class="px-4 py-3 border-bottom d-flex flex-wrap gap-3 align-items-center">
+            <input type="search" class="form-control form-control-sm" style="max-width: 280px" placeholder="Numara veya isim ara"
+                   aria-label="Öğrenci ara" data-liste-filtre="#puan-girisi" />
+            <span class="small text-body-secondary ms-auto">Hücreler arasında Tab / Enter ile ilerleyin</span>
+        </div>
+        <div class="table-responsive tablo-kaydirma">
+            <table class="table tablo puan-girisi-tablosu align-middle mb-0" id="puan-girisi">
+                <thead>
+                    <tr>
+                        <th>Numara</th><th>Ad soyad</th><th class="text-center">Girmedi</th>
+                        @foreach (var s in Model.Sorular)
+                        {
+                            <th class="text-center">S@(s.No)<div class="fw-normal text-body-secondary">/@s.MaxPuan.ToString("0.##")</div></th>
+                        }
+                        <th class="text-end">Toplam</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @for (var i = 0; i < Model.Satirlar.Count; i++)
+                {
+                    var o = Model.Satirlar[i];
+                    <tr data-puan-satiri class="@(o.Girmedi ? "pasif-satir" : "")">
+                        <td class="font-monospace">@o.Numara<input type="hidden" name="o[@i].OgrenciId" value="@o.OgrenciId" /></td>
+                        <td class="text-nowrap">@o.AdSoyad</td>
+                        <td class="text-center">
+                            <input type="checkbox" name="o[@i].Girmedi" value="true" class="form-check-input" checked="@o.Girmedi" aria-label="@o.Numara sınava girmedi" data-girmedi />
+                        </td>
+                        @foreach (var s in Model.Sorular)
+                        {
+                            <td>
+                                <input name="o[@i].P[@s.No]" value="@o.Puanlar.GetValueOrDefault(s.No)?.ToString("0.##")" inputmode="decimal"
+                                       class="form-control form-control-sm puan-hucresi" data-max="@s.MaxPuan.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                       aria-label="@o.Numara S@(s.No)" disabled="@o.Girmedi" />
+                            </td>
+                        }
+                        <td class="text-end fw-semibold" data-toplam>—</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="d-flex flex-wrap justify-content-end gap-2">
+        @if (tamamlandi)
+        {
+            <input name="gerekce" maxlength="500" class="form-control me-auto" style="max-width: 460px"
+                   placeholder="Sınav tamamlandı: puan değiştiriyorsanız gerekçe zorunlu" aria-label="Değişiklik gerekçesi" />
+        }
+        <a asp-action="Sorular" asp-route-id="@Model.Baslik.SinavId" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Sorular</a>
+        <button class="btn btn-primary">Puanları kaydet <i class="bi bi-arrow-right ms-1"></i></button>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    (() => {
+        const sayi = v => v.trim() === '' ? null : parseFloat(v.replace(',', '.'));
+        const satirlar = [...document.querySelectorAll('[data-puan-satiri]')];
+
+        function satiriHesapla(tr) {
+            const girmedi = tr.querySelector('[data-girmedi]').checked;
+            let t = 0;
+            tr.querySelectorAll('.puan-hucresi').forEach(h => {
+                h.disabled = girmedi;
+                const v = sayi(h.value);
+                const hatali = v !== null && (isNaN(v) || v < 0 || v > parseFloat(h.dataset.max));
+                h.classList.toggle('is-invalid', !girmedi && hatali);
+                if (!hatali && v) t += v;
+            });
+            tr.classList.toggle('pasif-satir', girmedi);
+            tr.querySelector('[data-toplam]').textContent = girmedi ? '—' : t.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+        }
+
+        satirlar.forEach(tr => {
+            tr.addEventListener('input', () => satiriHesapla(tr));
+            satiriHesapla(tr);
+        });
+
+        // Enter: aynı sütunda bir alt satıra geç (kâğıt kâğıt değil, soru soru girenler için)
+        document.getElementById('puan-girisi').addEventListener('keydown', e => {
+            if (e.key !== 'Enter' || !e.target.classList.contains('puan-hucresi')) return;
+            e.preventDefault();
+            const td = e.target.closest('td');
+            const sutun = [...td.parentElement.children].indexOf(td);
+            let tr = td.parentElement.nextElementSibling;
+            while (tr && (tr.hidden || tr.querySelector('[data-girmedi]').checked)) tr = tr.nextElementSibling;
+            tr?.children[sutun].querySelector('input')?.focus();
+        });
+    })();
+</script>
+}

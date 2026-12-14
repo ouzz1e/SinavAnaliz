@@ -1,0 +1,142 @@
+@model BolognaOnizlemeVM
+@{
+    ViewData["Title"] = $"{Model.DersKodu} · Bologna";
+    var d = Model.Ders;
+    var yeniSayisi = Model.Plan.Count(x => x.CiktiId == null);
+    var degisenSayisi = Model.Plan.Count(x => x.CiktiId != null && x.EskiNo != x.YeniNo);
+}
+<div class="sayfa-baslik">
+    <div>
+        <partial name="_Yol" model="@(new (string, string?)[] { ("Dersler", Url.Action("Index", "Pano")), (Model.DersKodu + " " + Model.DersAdi, Url.Action("Detay", "Ders", new { id = Model.AcilisId })), ("Bologna'dan öğrenme çıktıları", null) })" />
+        <h1 class="h4 mb-1">Bologna'dan ders bilgileri</h1>
+        <p class="text-body-secondary mb-0">
+            @Model.DersKodu @Model.DersAdi
+            @if (Model.SayfaAdresi != null) { <text>· </text><a href="@Model.SayfaAdresi" target="_blank" rel="noopener">Bologna ders planı <i class="bi bi-box-arrow-up-right"></i></a> }
+        </p>
+    </div>
+</div>
+
+@if (d == null)
+{
+    <div class="bos-durum">
+        <i class="bi bi-cloud-slash"></i>
+        <p class="mb-3">@Model.Hata</p>
+        <p class="small text-body-secondary mb-0">Öğrenme çıktılarını ders sayfasından elle de ekleyebilirsiniz.</p>
+    </div>
+    return;
+}
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <section class="kart p-4 h-100">
+            <h2 class="h6 mb-3">Ders</h2>
+            <dl class="ozet-listesi mb-0">
+                <dt>Kod</dt><dd>@d.Kod</dd>
+                <dt>Ad</dt><dd>@d.Ad</dd>
+                @if (d.Akts != null) { <dt>AKTS</dt><dd>@d.Akts</dd> }
+                @if (d.Dil != null) { <dt>Dil</dt><dd>@d.Dil</dd> }
+                @if (d.Koordinator != null) { <dt>Koordinatör</dt><dd>@d.Koordinator</dd> }
+            </dl>
+            @if (!string.Equals(d.Ad, Model.DersAdi, StringComparison.CurrentCultureIgnoreCase))
+            {
+                <p class="small text-warning-emphasis mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Sistemdeki ders adı farklı: "@Model.DersAdi".</p>
+            }
+        </section>
+    </div>
+    <div class="col-lg-7">
+        <section class="kart h-100">
+            <div class="kart-baslik d-flex align-items-center">
+                <span class="me-auto">Değerlendirme sistemi</span>
+                <span class="small fw-normal text-body-secondary">Bilgi amaçlı; dönem sonu notu sistemdeki not ayarlarıyla hesaplanır</span>
+            </div>
+            @if (d.Degerlendirme.Count == 0)
+            {
+                <p class="text-body-secondary p-4 mb-0">Bologna'da değerlendirme sistemi girilmemiş.</p>
+            }
+            else
+            {
+                <table class="table tablo align-middle mb-0">
+                    <thead><tr><th>Çalışma</th><th class="text-end">Sayı</th><th class="text-end">Katkı payı</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var c in d.Degerlendirme)
+                    {
+                        <tr>
+                            <td>@c.Calisma</td>
+                            <td class="text-end">@(c.YariyilIciSayi + c.YariyilSonuSayi)</td>
+                            <td class="text-end fw-semibold">%@(c.YariyilIciPay + c.YariyilSonuPay)</td>
+                            <td class="small text-body-secondary">@(c.YariyilSonuPay > 0 ? "Yarıyıl sonu" : "Yarıyıl içi")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            }
+        </section>
+    </div>
+</div>
+
+<section class="kart mb-4">
+    <div class="kart-baslik d-flex align-items-center gap-2">
+        <i class="bi bi-bullseye text-body-secondary"></i>
+        <span class="me-auto">Ders öğrenim çıktıları — aktarımdan sonraki hali</span>
+        <span class="small text-body-secondary fw-normal">Bologna'da @d.Ciktilar.Count çıktı · @yeniSayisi eklenecek · @degisenSayisi sırası değişecek</span>
+    </div>
+    @if (d.Ciktilar.Count == 0)
+    {
+        <p class="text-body-secondary p-4 mb-0">Bologna'da bu ders için öğrenim çıktısı girilmemiş.</p>
+    }
+    else
+    {
+        <ul class="liste">
+            @foreach (var x in Model.Plan)
+            {
+                var degisecek = x.CiktiId != null && x.EskiNo != x.YeniNo;
+                <li class="@(x.CiktiId != null && !degisecek ? "text-body-secondary" : "")">
+                    <span class="cikti-kodu">ÖÇ@(x.YeniNo)</span>
+                    <span class="liste-metin">@x.Aciklama</span>
+                    @if (x.CiktiId == null) { <span class="badge text-bg-success">Eklenecek</span> }
+                    else if (degisecek) { <span class="badge text-bg-warning" title="Şu anki numarası ÖÇ@(x.EskiNo)">ÖÇ@(x.EskiNo) → ÖÇ@(x.YeniNo)</span> }
+                    else { <span class="badge text-bg-light border">Aynı</span> }
+                    @if (!x.Bologna) { <span class="badge text-bg-light border" title="Bu çıktı derste var ama Bologna'da yok; listenin sonunda kalır">Bologna'da yok</span> }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@if (degisenSayisi > 0)
+{
+    <div class="alert alert-warning small d-flex gap-2 mb-3">
+        <i class="bi bi-arrow-down-up"></i>
+        <span>
+            @degisenSayisi çıktının numarası Bologna'daki sıraya göre değişecek. Soru eşleşmeleri çıktıya bağlı olduğu için korunur;
+            bu dönemin sınav raporlarında çıktılar yeni numaralarıyla görünür. Bologna'da olmayan çıktılar listenin sonunda kalır.
+        </span>
+    </div>
+}
+@if (Model.MevcutCiktilar.Count > 0 && yeniSayisi > 0)
+{
+    <div class="alert alert-warning small d-flex gap-2 mb-3">
+        <i class="bi bi-exclamation-triangle"></i>
+        <span>
+            Bologna'da derste olmayan @yeniSayisi çıktı var. Aynı çıktının derste farklı bir ifadesi varsa eklemek yerine ders sayfasında
+            mevcut çıktının metnini Bologna'dakiyle değiştirmeniz soru eşleştirmelerini korur.
+        </span>
+    </div>
+}
+
+<div class="d-flex flex-wrap align-items-center gap-2">
+    <p class="small text-body-secondary me-auto mb-0">
+        Derste zaten tanımlı çıktılar silinmez ve metinleri değişmez; eksikler eklenir, sıra Bologna'ya göre düzenlenir.
+    </p>
+    <a asp-action="Detay" asp-route-id="@Model.AcilisId" asp-fragment="ogrenme-ciktilari" class="btn btn-outline-secondary">Vazgeç</a>
+    @if (yeniSayisi + degisenSayisi > 0)
+    {
+        <form asp-action="BolognaAktar" asp-route-id="@Model.AcilisId" method="post">
+            <button class="btn btn-primary"><i class="bi bi-download me-1"></i>@(yeniSayisi > 0 && degisenSayisi > 0 ? $"{yeniSayisi} çıktıyı ekle ve sırayı düzelt" : yeniSayisi > 0 ? $"{yeniSayisi} çıktıyı ekle" : "Sırayı Bologna'ya göre düzelt")</button>
+        </form>
+    }
+    else
+    {
+        <span class="small text-success"><i class="bi bi-check-circle me-1"></i>Çıktılar ve sırası Bologna ile aynı</span>
+    }
+</div>

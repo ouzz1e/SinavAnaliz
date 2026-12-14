@@ -1,0 +1,9 @@
+@model PuanlarVM
+<div class="sayac-izgara dolu mb-4">
+    <div class="kart sayac simgeli"><span class="sayac-simge" aria-hidden="true"><i class="bi bi-people"></i></span><span><span class="sayac-deger">@Model.Katilanlar.Count</span><span class="sayac-etiket">Katılan</span>
+        @if (Model.Satirlar.Count > Model.Katilanlar.Count) { <span class="sayac-not">@(Model.Satirlar.Count - Model.Katilanlar.Count) girmedi</span> }</span>
+    </div>
+    <div class="kart sayac simgeli"><span class="sayac-simge altin" aria-hidden="true"><i class="bi bi-calculator"></i></span><span><span class="sayac-deger">@(Model.Ortalama?.ToString("0.0") ?? "—")</span><span class="sayac-etiket">Ortalama</span></span></div>
+    <div class="kart sayac simgeli"><span class="sayac-simge kirmizi" aria-hidden="true"><i class="bi bi-arrow-down"></i></span><span><span class="sayac-deger">@(Model.EnDusuk?.ToString("0.##") ?? "—")</span><span class="sayac-etiket">En düşük</span></span></div>
+    <div class="kart sayac simgeli"><span class="sayac-simge yesil" aria-hidden="true"><i class="bi bi-arrow-up"></i></span><span><span class="sayac-deger">@(Model.EnYuksek?.ToString("0.##") ?? "—")</span><span class="sayac-etiket">En yüksek</span></span></div>
+</div>

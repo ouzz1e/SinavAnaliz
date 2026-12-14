@@ -1,0 +1,122 @@
+@model SinavAnaliziVM
+@{
+    var id = Model.Baslik.SinavId;
+    var d = Model.RaporDurumu;
+    var duzenlenebilir = Model.Yazabilir && d is RaporDurumu.Taslak or RaporDurumu.RevizyonIstendi;
+    var (rozet, renk) = d switch
+    {
+        RaporDurumu.Gonderildi => ("Bölüm başkanlığına gönderildi", "text-bg-primary"),
+        RaporDurumu.Incelendi => ("Bölüm başkanlığı inceledi", "text-bg-success"),
+        RaporDurumu.RevizyonIstendi => ("Revizyon istendi", "text-bg-warning"),
+        _ => ("Taslak — bölüm başkanı göremez", "text-bg-secondary")
+    };
+}
+<section class="kart mb-4" id="rapor">
+    <div class="kart-baslik d-flex flex-wrap align-items-center gap-2">
+        <i class="bi bi-file-earmark-text text-body-secondary"></i>
+        <span class="me-auto">Sınav raporu</span>
+        <span class="badge @renk">@rozet</span>
+        @if (Model.RaporGonderimTarihi is { } t && d != RaporDurumu.Taslak) { <span class="small fw-normal text-body-secondary">@t.ToString("dd.MM.yyyy HH:mm")</span> }
+    </div>
+    <div class="p-4">
+        @if (d == RaporDurumu.RevizyonIstendi && Model.RaporBaskanNotu != null)
+        {
+            <div class="alert alert-warning small mb-3"><strong>Bölüm başkanının notu:</strong> @Model.RaporBaskanNotu</div>
+        }
+        else if (d == RaporDurumu.Incelendi && Model.RaporBaskanNotu != null)
+        {
+            <div class="alert alert-success small mb-3"><strong>Bölüm başkanının notu:</strong> @Model.RaporBaskanNotu</div>
+        }
+
+        <h2 class="h6 mb-2">Genel değerlendirme
+            @if (Model.GenelDegerlendirmeYapayZeka) { <span class="badge text-bg-light border fw-normal ms-1" title="İlk taslak yapay zekâyla üretildi, öğretim elemanı düzenledi">yapay zekâ destekli</span> }
+        </h2>
+        @if (duzenlenebilir)
+        {
+            <p class="small text-body-secondary">Sınavın genel başarısı, zorlanılan konular, sağlanan ve eksik kalan öğrenme çıktıları, öğretim sürecine yönelik öneriler.
+                Taslağı yapay zekâya ya da sistemin kural tabanlı özetine hazırlatıp düzenleyebilir veya tamamen kendiniz yazabilirsiniz.</p>
+            <form asp-controller="Rapor" asp-action="GenelDegerlendirme" asp-route-id="@id" method="post">
+                <textarea name="metin" rows="12" class="form-control mb-2" aria-label="Genel değerlendirme">@Model.GenelDegerlendirme</textarea>
+                <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Değerlendirmeyi kaydet</button>
+                    <button class="btn btn-outline-primary" formaction="@Url.Action("Taslak", "Rapor", new { id, yapayZekaIle = true })" disabled="@(!Model.YapayZekaHazir)"
+                            title="@(Model.YapayZekaHazir ? "Analiz sayılarından yapay zekâya taslak yazdırır" : "Yapay zekâ servisi tanımlı değil")"
+                            onclick="return !this.form.metin.value.trim() || confirm('Mevcut metnin yerine yapay zekâ taslağı yazılsın mı?')">
+                        <i class="bi bi-stars me-1"></i>Yapay zekâ taslağı
+                    </button>
+                    <button class="btn btn-outline-secondary" formaction="@Url.Action("Taslak", "Rapor", new { id, yapayZekaIle = false })"
+                            onclick="return !this.form.metin.value.trim() || confirm('Mevcut metnin yerine kural tabanlı taslak yazılsın mı?')">
+                        <i class="bi bi-list-check me-1"></i>Yapay zekâsız taslak
+                    </button>
+                </div>
+            </form>
+        }
+        else if (Model.GenelDegerlendirme != null)
+        {
+            <div class="genel-degerlendirme">@Model.GenelDegerlendirme</div>
+        }
+        else
+        {
+            <p class="text-body-secondary small mb-0">Henüz yazılmadı.</p>
+        }
+
+        @if (Model.Kitapciklar.Count > 0)
+        {
+            <div class="small mt-3">
+                <i class="bi bi-file-earmark-text me-1 text-body-secondary"></i>Soru kitapçığı:
+                @foreach (var (harf, ad) in Model.Kitapciklar)
+                {
+                    <a asp-controller="Sinav" asp-action="Kitapcik" asp-route-id="@id" asp-route-kitapcik="@harf" target="_blank" class="ms-2">@harf · @ad</a>
+                }
+            </div>
+        }
+
+        <hr class="my-4" />
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-7">
+                <form asp-controller="Rapor" asp-action="Yazdir" asp-route-id="@id" method="get" target="_blank" class="d-flex flex-wrap align-items-end gap-2">
+                    <div>
+                        <div class="small fw-semibold mb-1">Rapora eklenecek örnek kâğıt sayısı</div>
+                        <div class="d-flex gap-2">
+                            <label class="small">Yüksek <input name="ust" type="number" min="0" max="50" value="3" class="form-control form-control-sm" style="width:4.5rem" /></label>
+                            <label class="small">Orta <input name="orta" type="number" min="0" max="50" value="3" class="form-control form-control-sm" style="width:4.5rem" /></label>
+                            <label class="small">Düşük <input name="alt" type="number" min="0" max="50" value="3" class="form-control form-control-sm" style="width:4.5rem" /></label>
+                        </div>
+                    </div>
+                    <button class="btn btn-outline-primary"><i class="bi bi-printer me-1"></i>Raporu aç / PDF</button>
+                    <button class="btn btn-outline-secondary" formaction="@Url.Action("OrnekKagitlarExcel", "Rapor", new { id })" formtarget="_self"><i class="bi bi-file-earmark-excel me-1"></i>Örnek kâğıtlar (Excel)</button>
+                </form>
+            </div>
+            <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end gap-2">
+                @if (Model.Yazabilir && d is RaporDurumu.Taslak or RaporDurumu.RevizyonIstendi)
+                {
+                    <form asp-controller="Rapor" asp-action="Gonder" asp-route-id="@id" method="post"
+                          onsubmit="return confirm('Rapor bölüm başkanlığına gönderilsin mi? Gönderdikten sonra bölüm başkanı sonuçları ve analizi görebilir.')">
+                        <button class="btn btn-primary" disabled="@(Model.Baslik.Durum != SinavDurumu.Tamamlandi)"
+                                title="@(Model.Baslik.Durum != SinavDurumu.Tamamlandi ? "Önce sınavın bütün adımlarını tamamlayın" : "")">
+                            <i class="bi bi-send me-1"></i>Bölüm Başkanlığına Gönder
+                        </button>
+                    </form>
+                }
+                @if (Model.Yazabilir && d is RaporDurumu.Gonderildi or RaporDurumu.Incelendi)
+                {
+                    <form asp-controller="Rapor" asp-action="GeriCek" asp-route-id="@id" method="post" onsubmit="return confirm('Rapor geri çekilsin mi? Sınavı yeniden düzenleyebilirsiniz; bölüm başkanı siz yeniden gönderene kadar raporu göremez.')">
+                        <button class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i>Geri çek</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        @if (Model.Inceleyebilir && d == RaporDurumu.Gonderildi)
+        {
+            <form asp-controller="Rapor" asp-action="Karar" asp-route-id="@id" method="post" class="mt-4 pt-3 border-top">
+                <label class="form-label small fw-semibold" for="baskan-not">Bölüm başkanlığı değerlendirmesi</label>
+                <textarea id="baskan-not" name="not" rows="2" class="form-control mb-2" placeholder="Revizyon isterken neyin düzeltilmesi gerektiğini yazın (incelendi için isteğe bağlı)"></textarea>
+                <div class="d-flex gap-2">
+                    <button name="revizyon" value="false" class="btn btn-success"><i class="bi bi-check2-circle me-1"></i>İncelendi</button>
+                    <button name="revizyon" value="true" class="btn btn-outline-warning"><i class="bi bi-arrow-return-left me-1"></i>Revizyon iste</button>
+                </div>
+            </form>
+        }
+    </div>
+</section>

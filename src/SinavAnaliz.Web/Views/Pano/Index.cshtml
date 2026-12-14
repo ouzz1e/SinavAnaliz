@@ -1,0 +1,72 @@
+@model PanoVM
+@{
+    // Kendi dersi olmayan (dekan gibi) kullanıcıya yalnızca izlediği dersler görünür.
+    var baslik = Model.Derslerim.Count == 0 && Model.GozetimDersleri.Count > 0 ? Model.GozetimBasligi : "Derslerim";
+    ViewData["Title"] = baslik;
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h1 class="h4 mb-1">@baslik</h1>
+        <p class="text-body-secondary mb-0">@(Model.Donem?.Ad ?? "Tanımlı dönem yok")</p>
+    </div>
+</div>
+
+@if (Model.BekleyenOnaySayisi > 0)
+{
+    <a asp-controller="Onay" asp-action="SifreTalepleri" class="bilgi-seridi mb-4">
+        <i class="bi bi-person-lock"></i>
+        <span><strong>@Model.BekleyenOnaySayisi</strong> şifre sıfırlama talebi onayınızı bekliyor.</span>
+        <i class="bi bi-chevron-right ms-auto"></i>
+    </a>
+}
+
+@if (Model.BekleyenOptikFormat)
+{
+    <a asp-controller="OptikForm" asp-action="Index" class="bilgi-seridi mb-4">
+        <i class="bi bi-upc-scan"></i>
+        <span>Optik form formatı için bir değişiklik önerisi onayınızı bekliyor.</span>
+        <i class="bi bi-chevron-right ms-auto"></i>
+    </a>
+}
+
+@if (Model.Donem == null)
+{
+    <div class="bos-durum">
+        <i class="bi bi-calendar-x"></i>
+        <p>Henüz dönem tanımlanmamış. Dekanlık dönem açtığında dersler burada görünecek.</p>
+    </div>
+}
+else
+{
+    @if (Model.Derslerim.Count > 0)
+    {
+        <div class="ders-izgara mb-5">
+            @foreach (var d in Model.Derslerim)
+            {
+                <partial name="_DersKarti" model="d" />
+            }
+        </div>
+    }
+    else if (Model.GozetimDersleri.Count == 0)
+    {
+        <div class="bos-durum">
+            <i class="bi bi-journal-x"></i>
+            <p>Bu dönemde eğitmen olarak atandığınız ders yok.</p>
+        </div>
+    }
+
+    @if (Model.GozetimDersleri.Count > 0)
+    {
+        <h2 class="h6 bolum-baslik">
+            <i class="bi bi-eye me-2"></i>@Model.GozetimBasligi
+            <span class="rozet-salt-okunur">Salt okunur</span>
+        </h2>
+        <div class="ders-izgara">
+            @foreach (var d in Model.GozetimDersleri)
+            {
+                <partial name="_DersKarti" model="d" />
+            }
+        </div>
+    }
+}

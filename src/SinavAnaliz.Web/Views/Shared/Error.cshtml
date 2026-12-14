@@ -1,0 +1,9 @@
+@model string
+@{
+    ViewData["Title"] = "Hata";
+    Layout = "_HesapLayout";
+}
+<h2 class="h5 mb-3"><i class="bi bi-exclamation-octagon text-danger me-2"></i>Bir hata oluştu</h2>
+<p class="text-body-secondary">İşleminiz tamamlanamadı. Sorun devam ederse bilgi işleme aşağıdaki kodu iletin.</p>
+<p class="small"><code>@Model</code></p>
+<a href="~/" class="btn btn-primary w-100">Ana sayfaya dön</a>

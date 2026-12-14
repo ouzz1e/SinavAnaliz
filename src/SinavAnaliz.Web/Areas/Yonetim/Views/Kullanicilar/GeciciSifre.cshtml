@@ -1,0 +1,31 @@
+@model GeciciSifreVM
+@{
+    ViewData["Title"] = "Geçici şifre";
+}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-xl-6">
+        <div class="kart p-4">
+            <h1 class="h5 mb-1">
+                <i class="bi bi-check-circle text-success me-2"></i>@(Model.YeniKullanici ? "Kullanıcı oluşturuldu" : "Geçici şifre oluşturuldu")
+            </h1>
+            <p class="text-body-secondary">@Model.AdSoyad · @Model.Eposta</p>
+
+            <div class="talep-kodu my-4" aria-label="Geçici şifre">@Model.GeciciSifre</div>
+
+            <div class="alert alert-warning small mb-4">
+                <i class="bi bi-exclamation-triangle me-1"></i>
+                Bu şifre <strong>bir daha gösterilmeyecek</strong>. Kullanıcıya güvenli bir yolla iletin;
+                ilk girişte kendi şifresini belirlemesi istenecek. Geçici şifre <strong>@SinavAnaliz.Services.Yonetim.KullaniciYonetimServisi.GeciciSifreSuresi.Days gün</strong>
+                (@DateTime.Now.Add(SinavAnaliz.Services.Yonetim.KullaniciYonetimServisi.GeciciSifreSuresi).ToString("d MMMM yyyy HH:mm")'e kadar) geçerlidir.
+            </div>
+
+            <div class="d-flex gap-2">
+                <a asp-action="Index" class="btn btn-primary">Kullanıcılara dön</a>
+                @if (Model.YeniKullanici)
+                {
+                    <a asp-action="Yeni" class="btn btn-outline-secondary">Başka kullanıcı ekle</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

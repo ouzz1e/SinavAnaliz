@@ -1,0 +1,33 @@
+000000000           A                     ACEEABEEEDEEDEDBAEAACADAD                                                                           
+000000000           B                     DADACAAEABDEDEEDEEEBAEECA                                                                           
+221103001         1 BSENA DOĞAN           DCEACDDECADAEACEBCADBDDCA                                                                           
+221103002         1 BBURAK KILIÇ          DADA AAE BD EEEDCEEBAEECA                                                                           
+221103003         1 AUFUK KILIÇ           ACEEABEEEDAEAADBAECACCDED                                                                           
+221103004         1 BÖMER KURT            DCDACADCCBCE BCDEEEEAEECA                                                                           
+221103005         1 BÖMER DOĞAN           DECBCDAEA AC ACACAEBABECC                                                                           
+221103007         1 AMUSTAFA KARACA       ACEDAADCCAEA BABA AD ADAD                                                                           
+221103008         1 BTUĞBA ŞİMŞEK         DADDBDEBAC CCAADED BCDEBA                                                                           
+221103009         1 BİSMAİL AKIN          DC DDABBAECAABEBDE BCECCA                                                                           
+221103010         1 BHÜSEYİN ÇETİN        CAEBCBADACBAA BDABCEBEECA                                                                           
+221103011         1 BDİLARA ŞİMŞEK        CADACCAEEBCCBADDEEEBACACD                                                                           
+221103012         1 AİSMAİL ŞAHİN         ACEEDBEE EDBCEB AEAEEED D                                                                           
+221113013         1 ABERK TEKİN           ACEEABEEEDAEEECBAEAA BDCE                                                                           
+221103014         1 BDİLARA KOÇ            CECCADCBDA DCCEC BBAEECA                                                                           
+221103015         1 AYUSUF ÖZDEMİR        ACEEABDEECDBDBBBAEBACCDAD                                                                           
+221103016         1 BFURKAN IŞIK          DA ACAAE BABBEEDECEBAEECA                                                                           
+221103017         1 AYUSUF KURT           ACEEACEEDDEEDDDCAEAACADAE                                                                           
+221103018         1 AFURKAN AYDIN         ACEEABEEEDEADEDBA AACBDAD                                                                           
+221103019         1 ANUR KAYA             ACE ABEEEEBADEDBBEAACADCD                                                                           
+221103020         1 BYUSUF KARACA         DBDBBABEABDCEAADEEEB DECA                                                                           
+221103021         1 BTUĞBA POLAT          BBEACDA ECADAAADACEBCDECA                                                                           
+221103022         1 AMUSTAFA KOÇ          A EEAB EEDEECEBB EACCADDD                                                                           
+221103523         1 AİSMAİL KARACA        AADCDBABECBACBABCDAADAADE                                                                           
+221103524         1 ATUĞBA KARA           ACEEEECEDDBEBEEBAECACADDE                                                                           
+221103525         1 BTUĞBA IŞIK           DDCADAAEA D DEEDEEEB EECA                                                                           
+221103526         1 AECE ÖZDEMİR           CECCBEAEDDDC DBAEBACBCED                                                                           
+221103527         1 ASENA ARSLAN          ABDEABEEAEBEEAABAE ACABAD                                                                           
+221103528         1 AKAAN KURT             CEEABEEADCECEBBAEAACDDED                                                                           
+221103529         1 BBERK KARACA          DADAA  E ECCEADADDADA ECD                                                                           
+221103530         1 BEMRE ARSLAN          DACBCAAEABAEDEEDEEEEAEEC                                                                            
+221103531         1 BAHMET KAYA           DBABAA CABBDBACBDDEACEE A                                                                           
+221103532         1 ADİLARA POLAT         ACEEABEEEDEEDEDBAEAACADBD

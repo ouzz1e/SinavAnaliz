@@ -1,0 +1,16 @@
+000000000           A                     ADAACDBDBCEBCCEACCACCDEBB                                                                           
+000000000           B                     BBEDCCACCAECCBECBDBDCAADA                                                                           
+221103007         3 BMUSTAFA KARACA        BEECCACCAEECBEACDBDCAAEA                                                                           
+221103532         3 ADİLARA POLAT         ADAACD DBCECEEEEDBABCDEBB                                                                           
+221103010         3 AHÜSEYİN ÇETİN        EDAEADBDCCBBBDCACCA  D BB                                                                           
+221103021         3 BTUĞBA POLAT          BBEDCCAACDECABDCBDBCBDADA                                                                           
+221103020         3 AYUSUF KARACA         ADBEBDBBBCEBCEBACCBCBDEB                                                                            
+221103011         3 BDİLARA ŞİMŞEK        DEBECCACCADBDBDDBACDAAACA                                                                           
+221103523         3 BİSMAİL KARACA        BEAECCACCACCDBBABDADCAADA                                                                           
+221103005         3 BÖMER DOĞAN           BBEDCCECCEE CADCBDBD AEAA                                                                           
+221103015         3 BYUSUF ÖZDEMİR        BBDDCCCEC  CDBEECDBDCA DA                                                                           
+221103012         3 AİSMAİL ŞAHİN         CDABCCBBDCABC E CCACEECD                                                                            
+221103528         3 BKAAN KURT            BB EDCACCAECCBB BDBDCAADA                                                                           
+221103014         3 ADİLARA KOÇ           EDAEBDBDBCDCACEACCACCDEDB                                                                           
+221103004         3 AÖMER KURT            AECDDCBDACEBBDEACCAACDBBD                                                                           
+221103524         3 BTUĞBA KARA           ABEECBCECCC AACCBABDCEDDA

@@ -1,0 +1,38 @@
+@model SifreBelirleVM
+@{
+    ViewData["Title"] = "Yeni şifre belirle";
+    Layout = "_HesapLayout";
+}
+<h2 class="h5 mb-2">Yeni şifre belirle</h2>
+<p class="text-body-secondary small mb-4">Talebiniz onaylandıysa, size verilen 8 karakterlik kodla yeni şifrenizi belirleyin.</p>
+
+<form asp-action="SifreBelirle" method="post" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+    <div class="mb-3">
+        <label asp-for="Eposta" class="form-label"></label>
+        <input asp-for="Eposta" class="form-control" autocomplete="username" />
+        <span asp-validation-for="Eposta" class="invalid-feedback d-block"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="TalepKodu" class="form-label"></label>
+        <input asp-for="TalepKodu" class="form-control text-uppercase font-monospace" maxlength="8" autocomplete="off" />
+        <span asp-validation-for="TalepKodu" class="invalid-feedback d-block"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="YeniSifre" class="form-label"></label>
+        <input asp-for="YeniSifre" class="form-control" autocomplete="new-password" />
+        <div class="form-text">En az 8 karakter; en az bir küçük harf ve bir rakam.</div>
+        <span asp-validation-for="YeniSifre" class="invalid-feedback d-block"></span>
+    </div>
+    <div class="mb-4">
+        <label asp-for="YeniSifreTekrar" class="form-label"></label>
+        <input asp-for="YeniSifreTekrar" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="YeniSifreTekrar" class="invalid-feedback d-block"></span>
+    </div>
+    <button type="submit" class="btn btn-primary w-100">Şifreyi kaydet</button>
+</form>
+
+<div class="text-center mt-3 small"><a asp-action="Giris"><i class="bi bi-arrow-left me-1"></i>Girişe dön</a></div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

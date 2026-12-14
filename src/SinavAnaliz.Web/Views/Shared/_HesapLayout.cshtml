@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is string t ? $"{t} · " : "")Sınav Değerlendirme ve Analiz Sistemi</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="icon" type="image/png" href="~/img/selcuk-logo-64.png" />
+</head>
+<body class="hesap-sayfasi">
+    <main class="hesap-kutu">
+        <div class="text-center mb-4">
+            <img src="~/img/selcuk-logo.png" alt="Selçuk Üniversitesi" class="marka-logo buyuk" />
+            <h1 class="h4 mt-3 mb-1">Sınav Değerlendirme ve Analiz Sistemi</h1>
+            <p class="text-body-secondary small mb-0">Sınav sonuçları, soru analizi ve öğrenme çıktısı dokümantasyonu</p>
+        </div>
+        <div class="kart p-4">
+            <partial name="_Bildirimler" />
+            @RenderBody()
+        </div>
+        <p class="text-center text-body-secondary small mt-4 mb-0">Selçuk Üniversitesi · Teknoloji Fakültesi</p>
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

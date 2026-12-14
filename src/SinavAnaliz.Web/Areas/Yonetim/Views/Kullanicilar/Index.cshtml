@@ -1,0 +1,71 @@
+@model KullaniciListesiVM
+@{
+    ViewData["Title"] = "Kullanıcılar";
+}
+<div class="sayfa-baslik">
+    <div>
+        <h1 class="h4 mb-1">Kullanıcılar</h1>
+        <p class="text-body-secondary mb-0">@Model.Kullanicilar.Count kişi</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.AtanabilirRoller.Contains(Roller.OgretimElemani))
+        {
+            <a asp-action="Bologna" class="btn btn-outline-primary"><i class="bi bi-people me-1"></i>Bologna'dan toplu ekle</a>
+        }
+        <a asp-action="Yeni" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Yeni kullanıcı</a>
+    </div>
+</div>
+
+<form method="get" class="filtre-cubugu mb-3">
+    <input name="arama" value="@Model.Arama" class="form-control" placeholder="Ad veya e-posta ara" aria-label="Ara" />
+    <select name="rol" class="form-select" aria-label="Rol">
+        <option value="">Tüm roller</option>
+        @foreach (var r in Model.AtanabilirRoller)
+        {
+            <option value="@r" selected="@(Model.Rol == r)">@Roller.GorunenAd(r)</option>
+        }
+    </select>
+    <select name="bolumId" class="form-select" asp-items="Model.Bolumler" aria-label="Bölüm">
+        <option value="">Tüm bölümler</option>
+    </select>
+    <button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrele</button>
+</form>
+
+<div class="kart">
+    @if (Model.Kullanicilar.Count == 0)
+    {
+        <p class="text-body-secondary p-4 mb-0">Eşleşen kullanıcı yok.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tablo align-middle mb-0">
+                <thead><tr><th>Kullanıcı</th><th>Bölüm</th><th>Roller</th><th>Durum</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var k in Model.Kullanicilar)
+                {
+                    <tr class="@(k.Aktif ? "" : "pasif-satir")">
+                        <td>
+                            <div class="fw-medium">@(k.Unvan != null ? k.Unvan + " " : "")@k.AdSoyad</div>
+                            <div class="small text-body-secondary">@k.Eposta</div>
+                        </td>
+                        <td>@(k.Bolum ?? "—")</td>
+                        <td>
+                            @foreach (var r in k.Roller.OrderBy(r => Array.IndexOf(Roller.Tumu, r)))
+                            {
+                                <span class="rol-cip">@Roller.GorunenAd(r)</span>
+                            }
+                        </td>
+                        <td>
+                            @if (!k.Aktif) { <span class="badge text-bg-secondary">Pasif</span> }
+                            else if (k.SifreDegistirmeli) { <span class="badge text-bg-warning" title="İlk girişini yapıp şifresini değiştirmedi">Geçici şifrede</span> }
+                            else { <span class="badge text-bg-success">Aktif</span> }
+                        </td>
+                        <td class="text-end"><a asp-action="Duzenle" asp-route-id="@k.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

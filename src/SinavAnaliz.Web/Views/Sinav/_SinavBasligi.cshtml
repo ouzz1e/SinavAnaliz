@@ -1,0 +1,54 @@
+@model SinavBasligiVM
+<div class="sayfa-baslik mb-3">
+    <div>
+        <partial name="_Yol" model="@(new (string, string?)[] { ("Dersler", Url.Action("Index", "Pano")), (Model.DersKodu + " " + Model.DersAdi, Url.Action("Detay", "Ders", new { id = Model.AcilisId })), (Model.TurAdi, Model.Durum == SinavDurumu.Tamamlandi ? Url.Action("Ozet", "Sinav", new { id = Model.SinavId }) : null), (Model.Adimlar.FirstOrDefault(a => a.Eylem == Model.AktifEylem)?.Ad ?? "Sınav", null) })" />
+        <h1 class="h4 mb-1">@Model.TurAdi sınavı</h1>
+        <p class="text-body-secondary mb-0">@Model.DersKodu @Model.DersAdi · @(Model.SoruTipi == SoruTipi.CoktanSecmeli ? "Çoktan seçmeli" : "Açık uçlu")</p>
+    </div>
+    @if (Model.AktifEylem != "")
+    {
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (Model.Durum == SinavDurumu.Tamamlandi)
+            {
+                <a asp-action="Ozet" asp-route-id="@Model.SinavId" class="btn btn-outline-secondary btn-sm">Sonuçlara dön</a>
+            }
+            @if (Model.TipDegistirilebilir)
+            {
+                <form asp-action="TipDegistir" asp-route-id="@Model.SinavId" method="post">
+                    <button class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-arrow-left-right me-1"></i>@(Model.SoruTipi == SoruTipi.CoktanSecmeli ? "Açık uçluya çevir" : "Çoktan seçmeliye çevir")
+                    </button>
+                </form>
+            }
+            <form asp-action="Sil" asp-route-id="@Model.SinavId" method="post"
+                  onsubmit="return confirm('@Model.TurAdi sınavı ve girilen tüm verileri (optik dosyası, anahtar, puanlar, eşleşmeler) silinecek. Emin misiniz?')">
+                <button class="btn btn-link btn-sm text-danger"><i class="bi bi-trash me-1"></i>Sınavı sil</button>
+            </form>
+        </div>
+    }
+</div>
+
+<ol class="adim-gostergesi" aria-label="Sınav girişi adımları">
+    @foreach (var a in Model.Adimlar)
+    {
+        var ulasilabilir = Model.Durum >= a.GerekenDurum;
+        // Adım tamam: sınav bu adımın açtığı durumu geçmiş (sonraki adımın durumuna ya da sona ulaşmış)
+        var tamam = Model.Durum > a.GerekenDurum
+                    && (a.No < Model.Adimlar.Count ? Model.Durum >= Model.Adimlar[a.No].GerekenDurum : Model.Durum == SinavDurumu.Tamamlandi);
+        var aktif = a.Eylem == Model.AktifEylem;
+        <li class="@(aktif ? "aktif" : "") @(tamam && !aktif ? "tamam" : "")" aria-current="@(aktif ? "step" : null)">
+            @if (ulasilabilir && !aktif)
+            {
+                <a asp-action="@a.Eylem" asp-route-id="@Model.SinavId">
+                    <span class="adim-no">@(tamam ? "✓" : a.No.ToString())</span><span class="adim-ad">@a.Ad</span>
+                </a>
+            }
+            else
+            {
+                <span class="adim-ic">
+                    <span class="adim-no">@(tamam && !aktif ? "✓" : a.No.ToString())</span><span class="adim-ad">@a.Ad</span>
+                </span>
+            }
+        </li>
+    }
+</ol>

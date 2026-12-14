@@ -1,0 +1,201 @@
+@using SinavAnaliz.Services.Analiz
+@model DonemSonuVM
+@{
+    var t = Model.Tablo;
+    ViewData["Title"] = $"{Model.DersKodu} · Dönem sonu";
+    string Puan(SinavPuani? p) => p == null ? "—" : p.Girmedi ? "G" : p.Puan.ToString("0.##");
+    var dagilim = t.HarfDagilimi;
+    var y = t.Yapi;
+    var bilesenler = y?.Bilesenler ?? [];
+    var bonusVar = t.Satirlar.Any(s => s.Bonus > 0);
+}
+<div class="sayfa-baslik">
+    <div>
+        <partial name="_Yol" model="@(new (string, string?)[] { ("Dersler", Url.Action("Index", "Pano")), (Model.DersKodu + " " + Model.DersAdi, Url.Action("Detay", "Ders", new { id = Model.AcilisId })), ("Dönem sonu notları", null) })" />
+        <h1 class="h4 mb-1">Dönem sonu notları</h1>
+        <p class="text-body-secondary mb-0">@Model.DersKodu @Model.DersAdi · @Model.DonemAdi</p>
+    </div>
+    @if (t.Hazir && Model.Yazabilir)
+    {
+        <form asp-action="Aktar" asp-route-id="@Model.AcilisId" method="post"
+              onsubmit="return confirm('Şu anki notlar OBİS aktarımı olarak kaydedilip Excel dosyası indirilecek. Devam edilsin mi?')">
+            <button class="btn btn-primary"><i class="bi bi-box-arrow-up-right me-1"></i>OBİS için dışa aktar</button>
+        </form>
+    }
+</div>
+
+@if (Model.KesinlesmeTarihi is { } kesinlesme)
+{
+    <div class="bilgi-seridi mb-4" id="kesinlesme">
+        <i class="bi bi-lock-fill"></i>
+        <span>
+            <strong>Dönem sonu @kesinlesme.ToString("dd.MM.yyyy HH:mm") tarihinde kesinleştirildi.</strong>
+            Öğrenme çıktıları, soru eşleştirmeleri, sınavlar ve puanlar değiştirilemez; analiz ve raporlar bu hâliyle kalır.
+            @if (!Model.KilitAcabilir)
+            {
+                <text>Düzeltme gerekirse bölüm başkanı kilidi açabilir.</text>
+            }
+        </span>
+    </div>
+    @if (Model.KilitAcabilir)
+    {
+        <form asp-action="KilidiAc" asp-route-id="@Model.AcilisId" method="post" class="kart p-3 mb-4 d-flex flex-wrap gap-2 align-items-center"
+              onsubmit="return confirm('Kilit açılınca ders yeniden düzenlenebilir ve raporlar değişebilir. Devam edilsin mi?')">
+            <label for="kilit-gerekce" class="small fw-semibold">Kilidi aç (bölüm başkanı)</label>
+            <input id="kilit-gerekce" name="gerekce" class="form-control form-control-sm flex-grow-1" style="max-width:28rem" maxlength="300" required placeholder="Gerekçe (işlem kaydına yazılır)" />
+            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-unlock me-1"></i>Kilidi aç</button>
+        </form>
+    }
+}
+else if (t.Hazir && Model.Yazabilir)
+{
+    <form asp-action="Kesinlestir" asp-route-id="@Model.AcilisId" method="post" class="bilgi-seridi mb-4" id="kesinlesme"
+          onsubmit="return confirm('Dönem sonu kesinleştirilsin mi? Öğrenme çıktıları, eşleştirmeler, sınavlar ve puanlar kilitlenir; kilidi yalnızca bölüm başkanı açabilir.')">
+        <i class="bi bi-unlock"></i>
+        <span>Notlar ve ÖÇ analizleri son hâlini aldıysa dönemi kesinleştirin. Kesinleşince ders salt okunur olur ve verilen raporlar sonradan değişmez.</span>
+        <button class="btn btn-sm btn-outline-primary ms-auto text-nowrap"><i class="bi bi-lock me-1"></i>Dönemi kesinleştir</button>
+    </form>
+}
+
+@if (!t.Hazir)
+{
+    <div class="bos-durum"><i class="bi bi-hourglass"></i><p class="mb-0">@t.EksikMesaji</p>
+        @if (y is { Gecerli: false }) { <a asp-controller="NotBilesenleri" asp-action="Index" asp-route-id="@Model.AcilisId" class="btn btn-sm btn-outline-primary mt-2">Bileşenleri düzelt</a> }</div>
+}
+else
+{
+    @if (t.SonAktarim is { } son)
+    {
+        <div class="bilgi-seridi @(t.AktarimdanSonraDegisenler.Count > 0 ? "uyari" : "") mb-4">
+            <i class="bi @(t.AktarimdanSonraDegisenler.Count > 0 ? "bi-exclamation-triangle" : "bi-check2-circle")"></i>
+            <span>
+                Son OBİS aktarımı: <strong>@son.Tarih.ToString("dd.MM.yyyy HH:mm")</strong> (@son.Kullanici.AdSoyad).
+                @if (t.AktarimdanSonraDegisenler.Count > 0)
+                {
+                    <text><strong>@t.AktarimdanSonraDegisenler.Count öğrencinin notu aktarımdan sonra değişti</strong>; OBİS'teki not değişmez — gerekirse yeniden aktarın.</text>
+                }
+                else
+                {
+                    <text>Notlar aktarımdan bu yana değişmedi.</text>
+                }
+            </span>
+            <a asp-action="Dosya" asp-route-id="@son.Id" class="ms-auto small text-nowrap">Dosyayı indir</a>
+        </div>
+    }
+
+    var notlu = t.Satirlar.Where(s => s.Hbn != null).ToList();
+    var gecenHarfler = t.Araliklar.Where(a => a.Katsayi > 0).Select(a => a.Harf).ToHashSet();
+    var gecen = t.Satirlar.Count(s => gecenHarfler.Contains(s.Harf));
+    decimal? Ort(IEnumerable<SinavPuani?> p) { var l = p.Where(x => x is { Girmedi: false }).Select(x => x!.Puan).ToList(); return l.Count > 0 ? l.Average() : null; }
+    var ortalamalar = new List<(string Ad, decimal? Deger)>
+    {
+        ("Vize", Ort(t.Satirlar.Select(s => s.Vize))),
+        ("Final", Ort(t.Satirlar.Select(s => s.Final)))
+    };
+    if (t.ButunlemeVar) { ortalamalar.Add(("Bütünleme", Ort(t.Satirlar.Select(s => s.Butunleme)))); }
+    foreach (var b in bilesenler) { ortalamalar.Add((b.Ad, t.Satirlar.Count > 0 ? t.Satirlar.Average(s => s.Bilesenler.GetValueOrDefault(b.Id)) : null)); }
+
+    <div class="sayac-izgara dolu mb-4">
+        <div class="kart sayac simgeli"><span class="sayac-simge" aria-hidden="true"><i class="bi bi-people"></i></span><span><span class="sayac-deger">@t.Satirlar.Count</span><span class="sayac-etiket">Öğrenci</span></span></div>
+        <div class="kart sayac simgeli"><span class="sayac-simge yesil" aria-hidden="true"><i class="bi bi-check2-circle"></i></span><span><span class="sayac-deger">%@((t.Satirlar.Count > 0 ? 100m * gecen / t.Satirlar.Count : 0).ToString("0.#"))</span><span class="sayac-etiket">Geçme oranı</span><span class="sayac-not">@gecen öğrenci (@t.Araliklar.Where(a => a.Katsayi > 0).Select(a => a.Harf).LastOrDefault() ve üstü)</span></span></div>
+        <div class="kart sayac simgeli"><span class="sayac-simge kirmizi" aria-hidden="true"><i class="bi bi-x-circle"></i></span><span><span class="sayac-deger">@(t.Satirlar.Count - gecen)</span><span class="sayac-etiket">Kalan (@string.Join(", ", t.Araliklar.Where(a => a.Katsayi == 0).Select(a => a.Harf)))</span></span></div>
+        <div class="kart sayac simgeli"><span class="sayac-simge altin" aria-hidden="true"><i class="bi bi-calculator"></i></span><span><span class="sayac-deger">@(notlu.Count > 0 ? notlu.Average(s => (decimal)s.Hbn!.Value).ToString("0.0") : "—")</span><span class="sayac-etiket">Başarı notu ortalaması</span></span></div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <section class="kart p-4 h-100">
+                <h2 class="h6 mb-3">Hesaplama</h2>
+                @if (y is { Bilesenler.Count: > 0 })
+                {
+                    <p class="small mb-2">
+                        Ara sınav grubu = Vize × %@y.VizeGrupIci@foreach (var b in y.Bilesenler.Where(b => b.Grup == DegerlendirmeGrubu.AraSinav)) { <text> + @b.Ad × %@b.Agirlik</text> }<br />
+                        Yarıyıl sonu grubu = (Final veya Bütünleme) × %@y.FinalGrupIci@foreach (var b in y.Bilesenler.Where(b => b.Grup == DegerlendirmeGrubu.Final)) { <text> + @b.Ad × %@b.Agirlik</text> }<br />
+                        Başarı notu = Ara sınav grubu × %@t.VizeYuzdesi + Yarıyıl sonu grubu × %@t.FinalYuzdesi + bonus (en fazla @y.EnFazlaBonus), en yakın tam sayıya yuvarlanır, 100'ü geçmez.
+                    </p>
+                }
+                else
+                {
+                    <p class="small mb-2">Başarı notu = Vize × %@t.VizeYuzdesi + (Final veya Bütünleme) × %@t.FinalYuzdesi@(Model.Tablo.Satirlar.Any(s => s.Bonus > 0) ? " + bonus" : ""), en yakın tam sayıya yuvarlanır.</p>
+                }
+                <a asp-controller="NotBilesenleri" asp-action="Index" asp-route-id="@Model.AcilisId" class="small d-inline-block mb-2"><i class="bi bi-sliders me-1"></i>Proje, ödev, kısa sınav ve bonus</a>
+                <ul class="small text-body-secondary mb-0 ps-3">
+                    <li>Bütünlemeye giren öğrencide bütünleme notu finalin yerine geçer.</li>
+                    <li>Final ve bütünlemeye girmeyen öğrenci FF alır. <strong>G</strong> = sınava girmedi.</li>
+                    <li>Harf notları Ölçme ve Değerlendirme Yönergesi Tablo 1'e göredir.</li>
+                </ul>
+            </section>
+        </div>
+        <div class="col-lg-7 d-flex flex-column gap-4">
+            <section class="kart">
+                <div class="kart-baslik">Harf notu dağılımı</div>
+                <ul class="harf-kutulari p-4" aria-label="Harf notu başına öğrenci sayısı">
+                    @foreach (var (harf, sayi) in dagilim)
+                    {
+                        <li class="harf-@harf @(sayi == 0 ? "sifir" : "")"><strong>@harf</strong><span>@sayi</span></li>
+                    }
+                </ul>
+            </section>
+            <section class="kart flex-grow-1">
+                <div class="kart-baslik">Bileşen ortalamaları <span class="small fw-normal text-body-secondary">— sınava girenlerin ortalaması</span></div>
+                <div class="bilesen-ortalamalari p-4">
+                    @foreach (var (ad, deger) in ortalamalar)
+                    {
+                        <div><span class="small text-body-secondary">@ad</span><strong>@(deger?.ToString("0.0") ?? "—")</strong></div>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <section class="kart mb-4">
+        <div class="kart-baslik d-flex flex-wrap align-items-center gap-2">
+            <span class="me-auto">Öğrenciler</span>
+            <input type="search" class="form-control form-control-sm" style="max-width: 240px" placeholder="Ara" aria-label="Öğrenci ara" data-liste-filtre="#donem-tablosu" />
+        </div>
+        <div class="table-responsive tablo-kaydirma">
+            <table class="table tablo align-middle mb-0" id="donem-tablosu">
+                <thead>
+                    <tr>
+                        <th>Numara</th><th>Ad soyad</th><th>Öğr.</th><th class="text-end">Vize</th><th class="text-end">Final</th>
+                        @if (t.ButunlemeVar) { <th class="text-end">Büt.</th> }
+                        @foreach (var b in bilesenler) { <th class="text-end">@b.Ad</th> }
+                        @if (bonusVar) { <th class="text-end">Bonus</th> }
+                        <th class="text-end">Başarı notu</th><th>Harf</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var s in t.Satirlar)
+                {
+                    <tr>
+                        <td class="font-monospace">@s.Numara</td>
+                        <td>@s.AdSoyad</td>
+                        <td class="small">@(s.OgretimTuru == OgretimTuru.NormalOgretim ? "NÖ" : "İÖ")</td>
+                        <td class="text-end">@Puan(s.Vize)</td>
+                        <td class="text-end">@Puan(s.Final)</td>
+                        @if (t.ButunlemeVar) { <td class="text-end">@Puan(s.Butunleme)</td> }
+                        @foreach (var b in bilesenler) { <td class="text-end">@s.Bilesenler.GetValueOrDefault(b.Id).ToString("0.##")</td> }
+                        @if (bonusVar) { <td class="text-end">@(s.Bonus > 0 ? "+" + s.Bonus.ToString("0.##") : "")</td> }
+                        <td class="text-end fw-semibold">@s.Hbn</td>
+                        <td><span class="harf-notu harf-@s.Harf">@s.Harf</span></td>
+                        <td class="small text-body-secondary">
+                            @s.Aciklama
+                            @if (t.AktarimdanSonraDegisenler.TryGetValue(s.Numara, out var degisim))
+                            {
+                                <span class="badge text-bg-warning ms-1" title="OBİS aktarımından sonra değişti">@degisim</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@section Scripts {
+@if (Model.IndirilecekAktarimId is int aid)
+{
+    <script>window.addEventListener('load', () => { location.href = '@Url.Action("Dosya", new { id = aid })'; });</script>
+}
+}

@@ -1,0 +1,373 @@
+@using SinavAnaliz.Services.Analiz
+@model SinavAnaliziVM
+@{
+    var a = Model.Analiz;
+    var g = a.Genel;
+    ViewData["Title"] = $"{Model.Baslik.DersKodu} {Model.Baslik.TurAdi} · Analiz";
+    var cs = Model.Baslik.SoruTipi == SoruTipi.CoktanSecmeli;
+    var ciktiKodu = a.Ciktilar.ToDictionary(c => c.Id, c => c.Kod);
+    var grafikVerisi = new
+    {
+        esik = a.Esik,
+        dagilim = g.Dagilim,
+        sorular = a.Sorular.Where(s => !s.Iptal).Select(s => new { no = s.No, p = Math.Round(s.Guclik * 100, 1), yorum = s.GuclukYorumu }),
+        ciktilar = a.Ciktilar.Where(c => c.Basari != null).Select(c => new { kod = c.Kod, aciklama = c.Aciklama, basari = c.Basari, saglandi = c.Saglandi })
+    };
+}
+<div class="sayfa-baslik">
+    <div>
+        <partial name="_Yol" model="@(new (string, string?)[] { ("Dersler", Url.Action("Index", "Pano")), (Model.Baslik.DersKodu + " " + Model.Baslik.DersAdi, Url.Action("Detay", "Ders", new { id = Model.Baslik.AcilisId })), (Model.Baslik.TurAdi, Url.Action("Ozet", "Sinav", new { id = Model.Baslik.SinavId })), ("Analiz", null) })" />
+        <h1 class="h4 mb-1">@Model.Baslik.TurAdi sınavı analizi</h1>
+        <p class="text-body-secondary mb-0">@Model.Baslik.DersKodu @Model.Baslik.DersAdi · @(cs ? "Çoktan seçmeli" : "Açık uçlu")</p>
+    </div>
+</div>
+
+@{
+    var olculenCiktilar = a.Ciktilar.Where(c => c.Saglandi != null).ToList();
+}
+<div class="sayac-izgara dolu mb-4">
+    <div class="kart sayac simgeli"><span class="sayac-simge" aria-hidden="true"><i class="bi bi-people"></i></span><span><span class="sayac-deger">@g.Katilan</span><span class="sayac-etiket">Katılan</span>@if (g.Girmeyen > 0) { <span class="sayac-not">@g.Girmeyen girmedi</span> }</span></div>
+    <div class="kart sayac simgeli"><span class="sayac-simge altin" aria-hidden="true"><i class="bi bi-calculator"></i></span><span><span class="sayac-deger">@g.Ortalama.ToString("0.0")</span><span class="sayac-etiket">Ortalama</span></span></div>
+    <div class="kart sayac simgeli"><span class="sayac-simge" aria-hidden="true"><i class="bi bi-distribute-vertical"></i></span><span><span class="sayac-deger">@g.Medyan.ToString("0.0")</span><span class="sayac-etiket">Medyan</span></span></div>
+    <div class="kart sayac simgeli"><span class="sayac-simge" aria-hidden="true"><i class="bi bi-arrows-expand"></i></span><span><span class="sayac-deger">@g.StdSapma.ToString("0.0")</span><span class="sayac-etiket">Standart sapma</span></span></div>
+    <div class="kart sayac simgeli"><span class="sayac-simge" aria-hidden="true"><i class="bi bi-arrow-down-up"></i></span><span><span class="sayac-deger">@g.EnDusuk.ToString("0.#")–@g.EnYuksek.ToString("0.#")</span><span class="sayac-etiket">En düşük – en yüksek</span></span></div>
+    @if (olculenCiktilar.Count > 0)
+    {
+        <div class="kart sayac simgeli"><span class="sayac-simge yesil" aria-hidden="true"><i class="bi bi-bullseye"></i></span><span><span class="sayac-deger">@olculenCiktilar.Count(c => c.Saglandi == true) / @olculenCiktilar.Count</span><span class="sayac-etiket">ÖÇ eşiği geçti (%@a.Esik)</span></span></div>
+    }
+</div>
+
+@if (a.Bulgular.Count > 0)
+{
+    <section class="kart mb-4">
+        <div class="kart-baslik"><i class="bi bi-lightbulb me-2 text-body-secondary"></i>Öne çıkanlar</div>
+        <ul class="bulgu-listesi">
+            @foreach (var b in a.Bulgular) { <li>@b</li> }
+        </ul>
+    </section>
+}
+
+<partial name="_Rapor" model="Model" />
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <section class="kart h-100">
+            <div class="kart-baslik">Puan dağılımı</div>
+            <div class="grafik-kutusu"><canvas id="dagilim-grafigi" role="img" aria-label="Öğrenci puanlarının 10'ar puanlık aralıklara dağılımı"></canvas></div>
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="kart h-100">
+            <div class="kart-baslik d-flex align-items-center">
+                <span class="me-auto">Öğrenme çıktısı başarısı</span>
+                <span class="small fw-normal text-body-secondary">Eşik %@a.Esik (kesikli çizgi)</span>
+            </div>
+            @if (a.Ciktilar.Any(c => c.Basari != null))
+            {
+                <div class="grafik-kutusu"><canvas id="cikti-grafigi" role="img" aria-label="Her öğrenme çıktısının başarı yüzdesi"></canvas></div>
+            }
+            else
+            {
+                <p class="text-body-secondary p-4 mb-0">Bu sınavın soruları henüz öğrenme çıktılarıyla eşleştirilmedi.</p>
+            }
+        </section>
+    </div>
+</div>
+
+@if (a.Ciktilar.Count > 0)
+{
+    <section class="kart mb-4">
+        <div class="kart-baslik">Öğrenme çıktıları – soru eşleşmeleri</div>
+        <div class="table-responsive">
+            <table class="table tablo align-middle mb-0">
+                <thead><tr><th>Öğrenme çıktısı</th><th>Eşleşen sorular</th><th class="text-end">Başarı</th><th class="text-end">Eşiği geçen öğrenci</th><th>Durum</th></tr></thead>
+                <tbody>
+                @foreach (var c in a.Ciktilar)
+                {
+                    <tr>
+                        <td><span class="cikti-kodu me-2">@c.Kod</span>@c.Aciklama</td>
+                        <td>@(c.Sorular.Count > 0 ? string.Join(", ", c.Sorular) : "—")</td>
+                        <td class="text-end fw-semibold">@(c.Basari is { } bs ? $"%{bs:0.#}" : "—")</td>
+                        <td class="text-end">@(c.EsigiGecenOrani is { } eg ? $"%{eg:0.#}" : "—")</td>
+                        <td class="text-nowrap">
+                            @if (c.Saglandi == true) { <span class="durum durum-iyi"><i class="bi bi-check-circle-fill"></i> Yeterli</span> }
+                            else if (c.Saglandi == false) { <span class="durum durum-kritik"><i class="bi bi-exclamation-triangle-fill"></i> Yetersiz</span> }
+                            else { <span class="durum"><i class="bi bi-dash-circle"></i> Ölçülmedi</span> }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <p class="small text-body-secondary px-3 py-2 mb-0">
+            <strong>Hesap:</strong> Her öğrenci için çıktının başarısı = eşleşen (iptal edilmemiş) sorulardan aldığı puanların toplamı ÷ bu soruların
+            en yüksek puanları toplamı × 100. "Başarı" sınava giren öğrencilerin ortalamasıdır; ortalama %@a.Esik ve üzerindeyse çıktı
+            yeterli sayılır. "Eşiği geçen öğrenci", kendi çıktı başarısı %@a.Esik ve üzerinde olan öğrencilerin oranıdır. Birden çok çıktıya
+            bağlanan soru her çıktının hesabına tam puanıyla girer.
+        </p>
+    </section>
+}
+
+@if (Model.OgrenciCevaplari.Count > 0)
+{
+    <section class="kart mb-4" id="ogrenci-incelemesi">
+        <div class="kart-baslik d-flex flex-wrap align-items-center gap-2">
+            <i class="bi bi-person-check text-body-secondary"></i>
+            <span class="me-auto">Öğrenci incelemesi <span class="small fw-normal text-body-secondary">— bir öğrencinin her soruda ne cevap verdiği</span></span>
+            <select class="form-select form-select-sm" style="max-width: 340px" aria-label="İncelenecek öğrenci" data-ogrenci-sec>
+                <option value="">Öğrenci seçin</option>
+                @for (var i = 0; i < Model.OgrenciCevaplari.Count; i++)
+                {
+                    var o = Model.OgrenciCevaplari[i];
+                    <option value="@i">@o.Numara · @o.AdSoyad@(o.Girmedi ? " (girmedi)" : "")</option>
+                }
+            </select>
+        </div>
+        <div class="p-4" data-ogrenci-alani aria-live="polite">
+            <p class="text-body-secondary mb-0">Listeden bir öğrenci seçin; soru soru cevabı ve aldığı puan görünür. İtiraz ve kâğıt kontrolünde kullanabilirsiniz.</p>
+        </div>
+    </section>
+    <script id="ogrenci-verisi" type="application/json">@Json.Serialize(new
+    {
+        coktanSecmeli = cs,
+        sorular = a.Sorular.Select(s => new { no = s.No, max = s.MaxPuan, iptal = s.Iptal, dogru = s.DogruSik }),
+        ogrenciler = Model.OgrenciCevaplari
+    })</script>
+}
+
+<section class="kart mb-4">
+    <div class="kart-baslik d-flex flex-wrap align-items-center gap-2">
+        <span class="me-auto">Soru analizi</span>
+        <span class="small fw-normal text-body-secondary">p: güçlük (doğru/başarı oranı) · D: ayırt edicilik (üst %27 − alt %27)</span>
+    </div>
+    <div class="grafik-kutusu genis"><canvas id="soru-grafigi" role="img" aria-label="Her sorunun başarı yüzdesi"></canvas></div>
+    <div class="table-responsive tablo-kaydirma border-top">
+        <table class="table tablo align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Soru</th><th>ÖÇ</th><th class="text-end">Ort. puan</th><th>Güçlük (p)</th><th>Ayırt edicilik (D)</th>
+                    @if (cs) { <th>Şık dağılımı</th> }
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var s in a.Sorular)
+            {
+                <tr class="@(s.Iptal ? "pasif-satir" : "")">
+                    <td class="fw-semibold">@s.No</td>
+                    <td class="text-nowrap">@string.Join(" ", s.CiktiIdleri.Where(ciktiKodu.ContainsKey).Select(id => ciktiKodu[id]))</td>
+                    @if (s.Iptal)
+                    {
+                        <td colspan="@(cs ? 5 : 4)"><span class="badge text-bg-secondary">İptal</span></td>
+                    }
+                    else
+                    {
+                        <td class="text-end">@s.OrtalamaPuan.ToString("0.##") / @s.MaxPuan.ToString("0.##")</td>
+                        <td class="text-nowrap">@s.Guclik.ToString("0.00") <span class="small text-body-secondary">@s.GuclukYorumu</span></td>
+                        <td class="text-nowrap">
+                            @if (s.AyirtEdicilik is { } d) { @d.ToString("0.00") <span class="small text-body-secondary">@s.AyirtEdicilikYorumu</span> }
+                            else { <span class="small text-body-secondary" title="En az @SinavAnalizHesaplayici.AyirtEdicilikIcinEnAz katılımcı gerekir">—</span> }
+                        </td>
+                        @if (cs)
+                        {
+                            <td class="text-nowrap small">
+                                @foreach (var (sik, sayi) in s.SikDagilimi!)
+                                {
+                                    <span class="sik-sayisi @(sik == s.DogruSik ? "dogru" : "")" title="@(sik == s.DogruSik ? "Doğru şık" : sik)">@sik @sayi</span>
+                                }
+                            </td>
+                        }
+                        <td>
+                            @if (s.Uyari != null) { <i class="bi bi-exclamation-triangle-fill text-warning-emphasis" title="@s.Uyari" aria-label="@s.Uyari"></i> }
+                        </td>
+                    }
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<script id="grafik-verisi" type="application/json">@Json.Serialize(grafikVerisi)</script>
+
+@section Scripts {
+<script src="~/lib/chartjs/chart.umd.min.js"></script>
+<script>
+    (() => {
+        const v = JSON.parse(document.getElementById('grafik-verisi').textContent);
+        // Renkler: tek seri mavi; durum renkleri yalnızca yeterli/yetersiz için (tabloda ikon + etiketle birlikte).
+        const RENK = { seri: '#2a78d6', iyi: '#0ca30c', kritik: '#d03b3b', izgara: '#e3e7ee', yazi: '#5f6b7a', esik: '#1c2430' };
+        Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+        Chart.defaults.color = RENK.yazi;
+
+        const ortak = {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { displayColors: false } },
+            scales: {
+                x: { grid: { display: false }, border: { color: RENK.izgara } },
+                y: { grid: { color: RENK.izgara }, border: { display: false }, beginAtZero: true }
+            }
+        };
+        const cubuk = { borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: 'start', maxBarThickness: 36 };
+
+        // 1) Puan dağılımı
+        new Chart(document.getElementById('dagilim-grafigi'), {
+            type: 'bar',
+            data: {
+                labels: ['0–9', '10–19', '20–29', '30–39', '40–49', '50–59', '60–69', '70–79', '80–89', '90–100'],
+                datasets: [{ data: v.dagilim, backgroundColor: RENK.seri, ...cubuk }]
+            },
+            options: {
+                ...ortak,
+                scales: { ...ortak.scales, y: { ...ortak.scales.y, ticks: { precision: 0 }, title: { display: true, text: 'Öğrenci' } } },
+                plugins: { ...ortak.plugins, tooltip: { ...ortak.plugins.tooltip, callbacks: { label: c => `${c.parsed.y} öğrenci` } } }
+            }
+        });
+
+        // Yatay eşik çizgisi (ÖÇ grafiği için)
+        const esikCizgisi = {
+            id: 'esik',
+            afterDatasetsDraw(chart) {
+                const { ctx, chartArea: a, scales: { x } } = chart;
+                const px = x.getPixelForValue(v.esik);
+                ctx.save();
+                ctx.strokeStyle = RENK.esik; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+                ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke();
+                ctx.restore();
+            }
+        };
+
+        // Çubuk ucuna değer etiketi (az sayıda çubukta; metin rengiyle, seri rengiyle değil)
+        const degerEtiketi = {
+            id: 'degerEtiketi',
+            afterDatasetsDraw(chart) {
+                const { ctx } = chart;
+                ctx.save();
+                ctx.font = `600 12px ${Chart.defaults.font.family}`;
+                ctx.fillStyle = '#1c2430';
+                ctx.textBaseline = 'middle';
+                chart.getDatasetMeta(0).data.forEach((cubuk, i) => {
+                    const deger = chart.data.datasets[0].data[i];
+                    ctx.fillText('%' + deger.toLocaleString('tr-TR'), cubuk.x + 6, cubuk.y);
+                });
+                ctx.restore();
+            }
+        };
+
+        // 2) ÖÇ başarısı (yatay çubuk)
+        const ciktiTuvali = document.getElementById('cikti-grafigi');
+        if (ciktiTuvali) {
+            ciktiTuvali.parentElement.style.height = Math.max(180, v.ciktilar.length * 46 + 50) + 'px';
+            new Chart(ciktiTuvali, {
+                type: 'bar',
+                data: {
+                    labels: v.ciktilar.map(c => c.kod),
+                    datasets: [{
+                        data: v.ciktilar.map(c => c.basari),
+                        backgroundColor: v.ciktilar.map(c => c.saglandi ? RENK.iyi : RENK.kritik),
+                        borderRadius: { topRight: 4, bottomRight: 4 }, borderSkipped: 'start', maxBarThickness: 28
+                    }]
+                },
+                options: {
+                    ...ortak, indexAxis: 'y',
+                    scales: {
+                        x: { min: 0, max: 110, grid: { color: RENK.izgara }, border: { display: false },
+                             ticks: { stepSize: 20, callback: x => x <= 100 ? '%' + x : '' } },
+                        y: { grid: { display: false }, border: { color: RENK.izgara } }
+                    },
+                    plugins: {
+                        ...ortak.plugins,
+                        tooltip: {
+                            ...ortak.plugins.tooltip,
+                            callbacks: {
+                                title: i => `${v.ciktilar[i[0].dataIndex].kod} — ${v.ciktilar[i[0].dataIndex].aciklama}`,
+                                label: c => `Başarı %${c.parsed.x.toLocaleString('tr-TR')} · ${v.ciktilar[c.dataIndex].saglandi ? 'Yeterli' : 'Yetersiz'} (eşik %${v.esik})`
+                            }
+                        }
+                    }
+                },
+                plugins: [esikCizgisi, degerEtiketi]
+            });
+        }
+
+        // 3) Soru başarı oranı
+        new Chart(document.getElementById('soru-grafigi'), {
+            type: 'bar',
+            data: { labels: v.sorular.map(s => s.no), datasets: [{ data: v.sorular.map(s => s.p), backgroundColor: RENK.seri, ...cubuk, maxBarThickness: 22 }] },
+            options: {
+                ...ortak,
+                scales: {
+                    x: { ...ortak.scales.x, title: { display: true, text: 'Soru' } },
+                    y: { ...ortak.scales.y, max: 100, ticks: { callback: x => '%' + x } }
+                },
+                plugins: {
+                    ...ortak.plugins,
+                    tooltip: { ...ortak.plugins.tooltip, callbacks: {
+                        title: i => `${v.sorular[i[0].dataIndex].no}. soru`,
+                        label: c => `Başarı %${c.parsed.y.toLocaleString('tr-TR')} · ${v.sorular[c.dataIndex].yorum}`
+                    } }
+                }
+            }
+        });
+    })();
+
+    // Öğrenci incelemesi: seçilen öğrencinin soru soru cevabı (A kitapçığı numarası ve şık harfiyle).
+    (() => {
+        const veri = document.getElementById('ogrenci-verisi');
+        if (!veri) return;
+        const v = JSON.parse(veri.textContent);
+        const alan = document.querySelector('[data-ogrenci-alani]');
+        const sayi = x => Number(x).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+        const el = (etiket, sinif, metin) => Object.assign(document.createElement(etiket), { className: sinif ?? '', textContent: metin ?? '' });
+
+        document.querySelector('[data-ogrenci-sec]').addEventListener('change', e => {
+            alan.replaceChildren();
+            const o = v.ogrenciler[e.target.value];
+            if (!o) {
+                alan.append(el('p', 'text-body-secondary mb-0', 'Listeden bir öğrenci seçin.'));
+                return;
+            }
+            if (o.girmedi) {
+                alan.append(el('p', 'mb-0', `${o.adSoyad} bu sınava girmedi.`));
+                return;
+            }
+            const cevaplar = Object.fromEntries(o.sorular.map(s => [s.no, s]));
+            let dogru = 0, yanlis = 0, bos = 0;
+            const izgara = el('ol', 'soru-cevaplari');
+            izgara.setAttribute('aria-label', 'Soru soru cevaplar');
+            for (const s of v.sorular) {
+                const c = cevaplar[s.no] ?? { cevap: null, puan: 0 };
+                const isaret = (c.cevap ?? '').trim();
+                let durum, ust, alt = '';
+                if (s.iptal) { durum = 'iptal'; ust = v.coktanSecmeli ? (isaret || '–') : sayi(c.puan); alt = 'iptal'; }
+                else if (v.coktanSecmeli) {
+                    if (!isaret) { durum = 'bos'; bos++; ust = '–'; alt = `doğru ${s.dogru ?? '?'}`; }
+                    else if (c.puan >= s.max) { durum = 'dogru'; dogru++; ust = isaret; }
+                    else { durum = 'yanlis'; yanlis++; ust = isaret; alt = `doğru ${s.dogru ?? '?'}`; }
+                } else {
+                    durum = c.puan >= s.max ? 'dogru' : c.puan > 0 ? 'kismi' : 'yanlis';
+                    ust = sayi(c.puan); alt = `/ ${sayi(s.max)}`;
+                }
+                const li = el('li', durum);
+                li.append(el('span', 'no', s.no), el('strong', '', ust), el('span', 'alt', alt));
+                li.title = `${s.no}. soru: ${durum === 'iptal' ? 'iptal (herkese tam puan)' : `${sayi(c.puan)} / ${sayi(s.max)} puan`}`;
+                izgara.append(li);
+            }
+
+            const ozet = el('div', 'd-flex flex-wrap gap-4 mb-3');
+            const kalem = (etiket, deger, sinif) => {
+                const s = el('span');
+                s.append(el('span', 'text-body-secondary me-1', etiket), el('strong', sinif, deger));
+                ozet.append(s);
+            };
+            if (o.kitapcik) kalem('Kitapçık', o.kitapcik);
+            if (v.coktanSecmeli) { kalem('Doğru', dogru, 'text-success'); kalem('Yanlış', yanlis, 'text-danger'); kalem('Boş', bos); }
+            kalem('Puan', sayi(o.puan) + (o.duzeltildi ? ' (elle düzeltildi)' : ''), 'fs-5');
+            const aciklama = v.coktanSecmeli
+                ? 'Yeşil doğru, kırmızı yanlış, sarı boş; altında doğru şık yazar. Şıklar A kitapçığı numarası ve harfiyle gösterilir. İptal edilen soru herkese tam puan sayılır.'
+                : 'Yeşil tam puan, sarı kısmi puan, kırmızı sıfır. İptal edilen soru herkese tam puan sayılır.';
+            alan.append(ozet, izgara, el('p', 'small text-body-secondary mt-3 mb-0', aciklama));
+        });
+    })();
+</script>
+}

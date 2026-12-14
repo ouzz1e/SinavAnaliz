@@ -1,0 +1,21 @@
+@model List<Donem>
+@{
+    var secili = ViewBag.Secili as Donem;
+    var aktif = Model.FirstOrDefault(d => d.Aktif);
+    // Aktif dönemden sonraki dönemler henüz başlamadı; "arşiv" değil "gelecek" dönemdir.
+    string Etiket(Donem d) => d.KapanisTarihi != null ? " (kapalı · arşiv)" : d.Aktif || aktif == null ? ""
+        : string.CompareOrdinal(d.AkademikYil, aktif.AkademikYil) is var k && (k > 0 || (k == 0 && d.Yariyil > aktif.Yariyil)) ? " (gelecek)" : " (arşiv)";
+}
+@if (Model.Count > 0)
+{
+    <form asp-area="" asp-controller="Pano" asp-action="DonemSec" method="post" class="donem-secici">
+        <input type="hidden" name="donusAdresi" value="@(Context.Request.Path + Context.Request.QueryString)" />
+        <i class="bi bi-calendar3"></i>
+        <select name="donemId" class="form-select form-select-sm" aria-label="Dönem" onchange="this.form.submit()">
+            @foreach (var d in Model)
+            {
+                <option value="@d.Id" selected="@(d.Id == secili?.Id)">@d.Ad@Etiket(d)</option>
+            }
+        </select>
+    </form>
+}

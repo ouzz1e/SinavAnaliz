@@ -1,0 +1,59 @@
+@model YapayZekaAyari
+@{
+    ViewData["Title"] = "Yapay zekâ ayarı";
+    var hazir = (bool)ViewBag.Hazir;
+}
+<div class="sayfa-baslik">
+    <div>
+        <h1 class="h4 mb-1">Yapay zekâ ayarı</h1>
+        <p class="text-body-secondary mb-0">
+            Soru kitapçığından cevap anahtarı çıkarma, öğrenme çıktısı eşleştirme önerisi ve sınavın genel değerlendirme taslağı için Google Gemini kullanılır.
+            Yapay zekâ yalnızca öneri üretir; son karar her zaman öğretim elemanınındır.
+        </p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form asp-action="Index" method="post" class="kart p-4">
+            <div class="form-check form-switch mb-3">
+                <input type="checkbox" name="acik" value="true" class="form-check-input" role="switch" id="acik" checked="@(Model.Saglayici != YapayZekaSaglayici.Yok)" />
+                <label class="form-check-label" for="acik">Yapay zekâ özellikleri açık</label>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="model">Model</label>
+                <input id="model" name="model" value="@Model.Model" class="form-control" placeholder="@SinavAnaliz.Services.YapayZeka.YapayZekaServisi.VarsayilanModel" />
+                <div class="form-text">Boş bırakılırsa @SinavAnaliz.Services.YapayZeka.YapayZekaServisi.VarsayilanModel kullanılır (ücretsiz kotası olan model).</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="anahtar">Gemini API anahtarı</label>
+                <input id="anahtar" name="apiAnahtari" type="password" autocomplete="off" class="form-control"
+                       placeholder="@(Model.SifreliApiAnahtari != null ? "Tanımlı — değiştirmek için yenisini girin" : "aistudio.google.com → Get API key")" />
+                <div class="form-text">Anahtar veritabanında şifreli saklanır ve bu ekranda bir daha gösterilmez. Kaynak koda ya da GitHub'a yazılmaz.</div>
+            </div>
+            @if (Model.SifreliApiAnahtari != null)
+            {
+                <div class="form-check mb-3">
+                    <input type="checkbox" name="anahtariSil" value="true" class="form-check-input" id="sil" />
+                    <label class="form-check-label" for="sil">Kayıtlı anahtarı sil</label>
+                </div>
+            }
+            <div class="d-flex gap-2">
+                <button class="btn btn-primary">Kaydet</button>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-5">
+        <div class="kart p-4">
+            <h2 class="h6">Durum</h2>
+            <p class="mb-3">
+                @if (hazir) { <span class="badge text-bg-success">Kullanıma hazır</span> }
+                else { <span class="badge text-bg-secondary">Kapalı</span> <span class="small text-body-secondary d-block mt-2">Yapay zekâ düğmeleri uyarı verir; bütün işlemler elle yapılabilir.</span> }
+            </p>
+            @if (Model.GuncellemeTarihi is { } t) { <p class="small text-body-secondary">Son değişiklik: @t.ToString("dd.MM.yyyy HH:mm")</p> }
+            <form asp-action="Dene" method="post">
+                <button class="btn btn-outline-primary w-100" disabled="@(!hazir)"><i class="bi bi-plug me-1"></i>Bağlantıyı dene</button>
+            </form>
+        </div>
+    </div>
+</div>

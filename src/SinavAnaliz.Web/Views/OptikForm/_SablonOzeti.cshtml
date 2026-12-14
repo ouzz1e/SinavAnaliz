@@ -1,0 +1,25 @@
+@model OptikFormSablonu
+@{
+    // Satır düzenini görsel olarak göster: alanlar sırayla, konum ve uzunluklarıyla
+    var alanlar = new[]
+    {
+        ("Numara", Model.NumaraBaslangic, Model.NumaraUzunluk, "numara"),
+        ("Sınav türü", Model.SinavTuruBaslangic, Model.SinavTuruUzunluk, "tur"),
+        ("Ad soyad", Model.AdSoyadBaslangic, Model.AdSoyadUzunluk, "ad"),
+        ("Kitapçık", Model.KitapcikBaslangic, Model.KitapcikUzunluk, "kitapcik"),
+        ("Cevaplar", Model.CevapBaslangic, Model.CevapUzunluk, "cevap"),
+    }.Where(a => a.Item3 > 0).OrderBy(a => a.Item2).ToList();
+}
+<div class="optik-serit" aria-label="Satır düzeni">
+    @foreach (var (ad, bas, uzunluk, sinif) in alanlar)
+    {
+        <div class="optik-alan alan-@sinif" style="flex-grow: @Math.Max(uzunluk, 3)">
+            <span class="optik-alan-ad">@ad</span>
+            <span class="optik-alan-konum">@(uzunluk == 1 ? $"{bas + 1}. karakter" : $"{bas + 1}–{bas + uzunluk}. karakter · {uzunluk}")</span>
+        </div>
+    }
+</div>
+<p class="small text-body-secondary mt-2 mb-0">
+    Cevap anahtarı formu, numarası <code>@Model.CevapAnahtariNumarasi</code> olan satırdan otomatik alınır.
+    Sınav türü hanesi: 1 = Vize, 2 = Final, 3 = Bütünleme.
+</p>

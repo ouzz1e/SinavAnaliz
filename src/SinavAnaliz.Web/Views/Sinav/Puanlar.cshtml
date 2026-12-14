@@ -1,0 +1,57 @@
+@model PuanlarVM
+@{
+    ViewData["Title"] = $"{Model.Baslik.DersKodu} {Model.Baslik.TurAdi} · Puanlar";
+}
+<partial name="_SinavBasligi" model="Model.Baslik" />
+<partial name="_PuanOzeti" model="Model" />
+
+<form asp-action="Puanlar" asp-route-id="@Model.Baslik.SinavId" method="post">
+    <section class="kart mb-4">
+        <div class="kart-baslik d-flex flex-wrap align-items-center gap-2">
+            <span class="me-auto">Öğrenci puanları</span>
+            <span class="small text-body-secondary fw-normal">@Model.SoruSayisi soru × @Model.SoruPuani.ToString("0.##") puan · İtiraz veya düzeltme varsa "Düzeltilmiş puan" sütununa yazın</span>
+        </div>
+        <div class="px-4 py-3 border-bottom">
+            <input type="search" class="form-control form-control-sm" style="max-width: 320px" placeholder="Numara veya isim ara"
+                   aria-label="Öğrenci ara" data-liste-filtre="#puan-tablosu" />
+        </div>
+        <div class="table-responsive tablo-kaydirma">
+            <table class="table tablo align-middle mb-0" id="puan-tablosu">
+                <thead>
+                    <tr><th>Numara</th><th>Ad soyad</th><th>Kit.</th><th class="text-center text-nowrap">D / Y / B</th><th class="text-end">Hesaplanan</th><th style="width: 160px">Düzeltilmiş puan</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var s in Model.Satirlar)
+                {
+                    <tr class="@(s.Girmedi ? "pasif-satir" : "")">
+                        <td class="font-monospace">@s.Numara</td>
+                        <td class="text-nowrap">@s.AdSoyad</td>
+                        <td>@(s.Kitapcik ?? "—")</td>
+                        @if (s.Girmedi)
+                        {
+                            <td colspan="3"><span class="badge text-bg-secondary">Sınava girmedi</span></td>
+                        }
+                        else
+                        {
+                            <td class="text-center small text-nowrap"><span class="text-success">@s.Dogru</span> / <span class="text-danger">@s.Yanlis</span> / @s.Bos</td>
+                            <td class="text-end fw-medium">@s.Hesaplanan.ToString("0.##")</td>
+                            <td>
+                                <input name="duzeltme[@s.SonucId]" value="@s.Duzeltilmis?.ToString("0.##")" inputmode="decimal"
+                                       class="form-control form-control-sm @(s.Duzeltilmis != null ? "duzeltilmis" : "")"
+                                       placeholder="—" aria-label="@s.Numara düzeltilmiş puan" />
+                            </td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="d-flex flex-wrap justify-content-end gap-2">
+        <input name="gerekce" maxlength="500" class="form-control me-auto" style="max-width: 460px"
+               placeholder="Düzeltme gerekçesi (puan düzelttiyseniz zorunlu)" aria-label="Düzeltme gerekçesi" />
+        <a asp-action="Eslestirme" asp-route-id="@Model.Baslik.SinavId" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Geri</a>
+        <button class="btn btn-primary">Puanları kaydet <i class="bi bi-check2 ms-1"></i></button>
+    </div>
+</form>

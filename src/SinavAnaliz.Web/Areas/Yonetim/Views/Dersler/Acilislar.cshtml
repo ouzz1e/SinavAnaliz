@@ -1,0 +1,111 @@
+@model AcilislarVM
+@{
+    ViewData["Title"] = "Dönemlik dersler";
+}
+<div class="sayfa-baslik">
+    <div>
+        <h1 class="h4 mb-1">Dönemlik dersler · @Model.Donem.Ad</h1>
+        <p class="text-body-secondary mb-0">Bir dersi bu dönem açın ve eğitmen atayın; eğitmen dersi panosunda görür. Dönemi üst çubuktan değiştirebilirsiniz.</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <form asp-action="AcilisEkle" method="post" class="kart p-3 h-100">
+            <input type="hidden" name="donemId" value="@Model.Donem.Id" />
+            <div class="small fw-semibold mb-2">@Model.Donem.Ad için ders aç</div>
+            @if (Model.AcilabilirDersler.Count == 0)
+            {
+                <p class="small text-body-secondary mb-0">
+                    Katalogdaki tüm dersler bu dönem açılmış. Yeni ders için <a asp-action="Yeni">kataloğa ekleyin</a>.
+                </p>
+            }
+            else
+            {
+                <div class="filtre-cubugu">
+                    <select name="dersId" class="form-select" asp-items="Model.AcilabilirDersler" aria-label="Ders" required></select>
+                    <select name="egitmenId" class="form-select" asp-items="Model.EgitmenAdaylari" aria-label="Eğitmen">
+                        <option value="">Eğitmen (sonra atanabilir)</option>
+                    </select>
+                    <button class="btn btn-primary text-nowrap"><i class="bi bi-plus"></i> Aç</button>
+                </div>
+            }
+        </form>
+    </div>
+    <div class="col-lg-4">
+        @if (Model.KaynakDonemler.Count > 0)
+        {
+            <form asp-action="Kopyala" method="post" class="kart p-3 h-100">
+                <input type="hidden" name="donemId" value="@Model.Donem.Id" />
+                <div class="small fw-semibold mb-2">Başka dönemden kopyala</div>
+                <div class="d-flex gap-2">
+                    <select name="kaynakDonemId" class="form-select" asp-items="Model.KaynakDonemler" aria-label="Kaynak dönem"></select>
+                    <button class="btn btn-outline-primary text-nowrap" title="O dönemin derslerini aynı eğitmenlerle bu döneme açar"><i class="bi bi-copy"></i> Kopyala</button>
+                </div>
+            </form>
+        }
+    </div>
+</div>
+
+@{ var ciktisiz = Model.Acilislar.Count(a => a.CiktiSayisi == 0); }
+@if (ciktisiz > 0)
+{
+    <form asp-action="BolognaAktar" method="post" class="kart p-3 mb-4 d-flex flex-wrap align-items-center gap-3">
+        <input type="hidden" name="donemId" value="@Model.Donem.Id" />
+        <i class="bi bi-cloud-download fs-4 text-body-secondary"></i>
+        <div class="me-auto">
+            <div class="small fw-semibold">@ciktisiz dersin öğrenme çıktısı tanımlı değil</div>
+            <div class="small text-body-secondary">Bölümün Bologna ders planından çekilir; çıktısı olan derslere dokunulmaz. Bulunamayan dersler listelenir.</div>
+        </div>
+        <button class="btn btn-outline-primary text-nowrap" onclick="this.disabled=true;this.form.submit();this.innerHTML='Getiriliyor…'"><i class="bi bi-cloud-download me-1"></i>Bologna'dan getir</button>
+    </form>
+}
+
+<div class="kart">
+    @if (Model.Acilislar.Count == 0)
+    {
+        <p class="text-body-secondary p-4 mb-0">Bu dönemde açılmış ders yok.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tablo align-middle mb-0">
+                <thead><tr><th>Ders</th><th>Eğitmen</th><th>Öğrenci</th><th>Sınav</th><th title="Öğrenme çıktısı">ÖÇ</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var a in Model.Acilislar)
+                {
+                    <tr>
+                        <td>
+                            <span class="ders-kodu me-2">@a.Kod</span><span class="fw-medium">@a.Ad</span>
+                            <div class="small text-body-secondary mt-1">@a.Bolum</div>
+                        </td>
+                        <td>
+                            @if (a.Egitmenler.Count == 0)
+                            {
+                                <span class="badge text-bg-warning">Atanmamış</span>
+                            }
+                            else
+                            {
+                                @string.Join(", ", a.Egitmenler)
+                            }
+                        </td>
+                        <td>@a.OgrenciSayisi</td>
+                        <td>@a.SinavSayisi</td>
+                        <td>@if (a.CiktiSayisi == 0) { <span class="badge text-bg-warning">Yok</span> } else { @a.CiktiSayisi }</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Egitmenler" asp-route-id="@a.Id" class="btn btn-sm btn-outline-secondary">Eğitmenler</a>
+                            @if (a.SinavSayisi == 0)
+                            {
+                                <form asp-action="AcilisSil" method="post" class="d-inline" onsubmit="return confirm('@a.Kod bu dönemden kaldırılsın mı? Sınıf listesi ve öğrenme çıktıları da silinir.')">
+                                    <input type="hidden" name="id" value="@a.Id" />
+                                    <button class="btn btn-sm btn-link text-danger">Kaldır</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

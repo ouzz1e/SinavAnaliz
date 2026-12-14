@@ -1,0 +1,46 @@
+@{
+    Layout = "/Views/Shared/_Layout.cshtml";
+    var aktif = ViewContext.RouteData.Values["controller"]?.ToString();
+    var eylem = ViewContext.RouteData.Values["action"]?.ToString();
+    var dekan = User.IsInRole(Roller.Dekan);
+    var baskan = User.IsInRole(Roller.BolumBaskani);
+    var bilgiIslem = User.IsInRole(Roller.SistemYoneticisi);
+    string Sinif(string controller, string? action = null) =>
+        aktif == controller && (action == null || eylem == action) ? "active" : "";
+}
+<div class="yonetim">
+    <nav class="yonetim-menu kart" aria-label="Yönetim menüsü">
+        <div class="yonetim-menu-baslik">Yönetim</div>
+        <a asp-area="Yonetim" asp-controller="Ana" asp-action="Index" class="@Sinif("Ana")"><i class="bi bi-speedometer2"></i>Genel bakış</a>
+        @if (dekan)
+        {
+            <div class="yonetim-menu-grup">Dekanlık</div>
+            <a asp-area="Yonetim" asp-controller="Donemler" asp-action="Index" class="@Sinif("Donemler")"><i class="bi bi-calendar3"></i>Dönemler</a>
+            <a asp-area="Yonetim" asp-controller="Kurum" asp-action="Index" class="@Sinif("Kurum")"><i class="bi bi-building"></i>Bölümler</a>
+            <a asp-area="Yonetim" asp-controller="Ayarlar" asp-action="Index" class="@Sinif("Ayarlar")"><i class="bi bi-sliders"></i>Not ve değerlendirme kuralları</a>
+            <a asp-area="" asp-controller="OptikForm" asp-action="Index" class="@Sinif("OptikForm")"><i class="bi bi-upc-scan"></i>Optik form şablonu</a>
+        }
+        @if (baskan)
+        {
+            <div class="yonetim-menu-grup">Bölüm başkanlığı</div>
+            <a asp-area="Yonetim" asp-controller="Dersler" asp-action="Index" class="@(aktif == "Dersler" && eylem is not ("Acilislar" or "Egitmenler") ? "active" : "")"><i class="bi bi-journal-bookmark"></i>Ders kataloğu ve Bologna</a>
+            <a asp-area="Yonetim" asp-controller="Dersler" asp-action="Acilislar" class="@(aktif == "Dersler" && eylem is "Acilislar" or "Egitmenler" ? "active" : "")"><i class="bi bi-person-video3"></i>Dönemlik dersler</a>
+            <a asp-area="" asp-controller="Rapor" asp-action="Gelenler" class="@Sinif("Rapor")"><i class="bi bi-inbox"></i>Gelen raporlar</a>
+        }
+        @if (bilgiIslem)
+        {
+            <div class="yonetim-menu-grup">Bilgi işlem</div>
+            <a asp-area="Yonetim" asp-controller="Kurum" asp-action="Index" class="@(dekan ? "" : Sinif("Kurum"))"><i class="bi bi-building"></i>Fakülteler</a>
+            <a asp-area="Yonetim" asp-controller="YapayZeka" asp-action="Index" class="@Sinif("YapayZeka")"><i class="bi bi-stars"></i>Yapay zekâ ayarı</a>
+        }
+        <div class="yonetim-menu-grup">Hesaplar ve kayıtlar</div>
+        <a asp-area="Yonetim" asp-controller="Kullanicilar" asp-action="Index" class="@Sinif("Kullanicilar")"><i class="bi bi-people"></i>Kullanıcılar</a>
+        <a asp-area="" asp-controller="Onay" asp-action="SifreTalepleri" class="@Sinif("Onay")"><i class="bi bi-person-lock"></i>Şifre talepleri</a>
+        <a asp-area="" asp-controller="IslemKayitlari" asp-action="Index" class="@Sinif("IslemKayitlari")"><i class="bi bi-clock-history"></i>İşlem kayıtları</a>
+    </nav>
+    <section class="yonetim-icerik">
+        @RenderBody()
+    </section>
+</div>
+
+@section Scripts { @await RenderSectionAsync("Scripts", required: false) }

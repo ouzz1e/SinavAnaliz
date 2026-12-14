@@ -1,0 +1,83 @@
+@model SifreTalepleriVM
+@{
+    ViewData["Title"] = "Şifre sıfırlama talepleri";
+}
+
+<div class="sayfa-baslik">
+    <div>
+        <h1 class="h4 mb-1">Şifre sıfırlama talepleri</h1>
+        <p class="text-body-secondary mb-0">Onayladığınızda kullanıcı, elindeki talep koduyla yeni şifresini kendisi belirler.</p>
+    </div>
+</div>
+
+<div class="kart mb-4">
+    <div class="kart-baslik">Onay bekleyenler <span class="badge text-bg-primary ms-1">@Model.Bekleyenler.Count</span></div>
+    @if (Model.Bekleyenler.Count == 0)
+    {
+        <p class="text-body-secondary p-4 mb-0">Bekleyen talep yok.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tablo align-middle mb-0">
+                <thead><tr><th>Kullanıcı</th><th>Bölüm</th><th>Talep zamanı</th><th class="text-end">Karar</th></tr></thead>
+                <tbody>
+                    @foreach (var t in Model.Bekleyenler)
+                    {
+                        <tr>
+                            <td><div class="fw-medium">@t.AdSoyad</div><div class="small text-body-secondary">@t.Eposta</div></td>
+                            <td>@(t.Bolum ?? "—")</td>
+                            <td>@t.TalepTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td class="text-end text-nowrap">
+                                <form asp-action="SifreTalebiKarar" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@t.Id" />
+                                    <button name="onay" value="false" class="btn btn-sm btn-outline-secondary">Reddet</button>
+                                    <button name="onay" value="true" class="btn btn-sm btn-primary">Onayla</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (Model.Gecmis.Count > 0)
+{
+    <div class="kart">
+        <div class="kart-baslik">Geçmiş kararlar</div>
+        <div class="table-responsive">
+            <table class="table tablo align-middle mb-0">
+                <thead><tr><th>Kullanıcı</th><th>Talep</th><th>Karar</th><th>Karar veren</th></tr></thead>
+                <tbody>
+                    @foreach (var t in Model.Gecmis)
+                    {
+                        <tr>
+                            <td>@t.AdSoyad</td>
+                            <td>@t.TalepTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td>
+                                @if (t.Durum == OnayDurumu.Onaylandi)
+                                {
+                                    <span class="badge text-bg-success">Onaylandı</span>
+                                    @if (t.Kullanildi) { <span class="small text-body-secondary ms-1">şifre belirlendi</span> }
+                                }
+                                else if (t.KararVeren == null)
+                                {
+                                    @* Kimse karar vermedi: kullanıcı yeni talep açınca bu talep geçersiz oldu (SifreSifirlamaServisi.TalepOlusturAsync) *@
+                                    <span class="badge text-bg-light border">Geçersiz</span>
+                                    <span class="small text-body-secondary ms-1">yeni talep açıldı</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Reddedildi</span>
+                                }
+                            </td>
+                            <td>@(t.KararVeren ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

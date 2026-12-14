@@ -1,0 +1,41 @@
+@model DersFormVM
+@{
+    ViewData["Title"] = Model.Id == null ? "Yeni ders" : "Dersi düzenle";
+}
+<div class="sayfa-baslik">
+    <div>
+        <a asp-action="Index" class="geri-baglanti"><i class="bi bi-arrow-left"></i> Ders kataloğu</a>
+        <h1 class="h4 mb-0">@ViewData["Title"]</h1>
+    </div>
+</div>
+
+<form asp-action="Kaydet" method="post" class="kart p-4" style="max-width: 640px" novalidate>
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+    <div class="mb-3">
+        <label asp-for="BolumId" class="form-label"></label>
+        <select asp-for="BolumId" asp-items="Model.Bolumler" class="form-select">
+            <option value="">— Seçin —</option>
+        </select>
+        <span asp-validation-for="BolumId" class="invalid-feedback d-block"></span>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-sm-4">
+            <label asp-for="Kod" class="form-label"></label>
+            <input asp-for="Kod" class="form-control text-uppercase" placeholder="BMU201" />
+            <span asp-validation-for="Kod" class="invalid-feedback d-block"></span>
+        </div>
+        <div class="col-sm-8">
+            <label asp-for="Ad" class="form-label"></label>
+            <input asp-for="Ad" class="form-control" />
+            <span asp-validation-for="Ad" class="invalid-feedback d-block"></span>
+        </div>
+    </div>
+    <div class="d-flex justify-content-end gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+        <button class="btn btn-primary">Kaydet</button>
+    </div>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

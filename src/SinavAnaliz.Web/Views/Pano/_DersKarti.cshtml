@@ -1,0 +1,29 @@
+@model DersKartiVM
+<a asp-controller="Ders" asp-action="Detay" asp-route-id="@Model.AcilisId" class="kart ders-karti">
+    <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="ders-kodu">@Model.Kod</span>
+        @if (!Model.Yazabilir)
+        {
+            <i class="bi bi-eye text-body-secondary" title="Salt okunur"></i>
+        }
+    </div>
+    <h3 class="ders-adi">@Model.Ad</h3>
+    <p class="ders-egitmen">
+        <i class="bi bi-person me-1"></i>@(Model.Egitmenler.Count > 0 ? string.Join(", ", Model.Egitmenler) : "Eğitmen atanmamış")
+    </p>
+
+    <div class="sinav-durumlari">
+        @foreach (var tur in new[] { SinavTuru.Vize, SinavTuru.Final, SinavTuru.Butunleme })
+        {
+            var girildi = Model.GirilenSinavlar.Contains(tur);
+            <span class="sinav-cip @(girildi ? "girildi" : "")" title="@(girildi ? "Girildi" : "Girilmedi")">
+                <i class="bi @(girildi ? "bi-check-circle-fill" : "bi-circle")"></i>
+                @(tur == SinavTuru.Butunleme ? "Bütünleme" : tur.ToString())
+            </span>
+        }
+    </div>
+
+    <div class="ders-alt">
+        <span><i class="bi bi-people me-1"></i>@Model.OgrenciSayisi öğrenci</span>
+    </div>
+</a>

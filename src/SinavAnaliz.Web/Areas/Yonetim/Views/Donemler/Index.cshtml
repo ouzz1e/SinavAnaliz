@@ -1,0 +1,69 @@
+@model DonemlerVM
+@{
+    ViewData["Title"] = "Dönemler";
+}
+<div class="sayfa-baslik">
+    <div>
+        <h1 class="h4 mb-1">Dönemler</h1>
+        <p class="text-body-secondary mb-0">Aktif dönem herkesin panosunda varsayılan olarak açılır; diğerleri arşiv olarak seçilebilir.</p>
+    </div>
+</div>
+
+<form asp-action="Ekle" method="post" class="kart p-3 mb-4 filtre-cubugu">
+    <input name="akademikYil" value="@Model.OnerilenAkademikYil" class="form-control" placeholder="2026-2027"
+           pattern="\d{4}-\d{4}" title="2026-2027 biçiminde" aria-label="Akademik yıl" required />
+    <select name="yariyil" class="form-select" aria-label="Yarıyıl">
+        @foreach (var y in Enum.GetValues<Yariyil>())
+        {
+            <option value="@y" selected="@(y == Model.OnerilenYariyil)">@(y == Yariyil.Guz ? "Güz" : y == Yariyil.Bahar ? "Bahar" : "Yaz")</option>
+        }
+    </select>
+    <label class="form-check d-flex align-items-center gap-2 mb-0 text-nowrap">
+        <input type="checkbox" name="aktifYap" value="true" class="form-check-input mt-0" /> Aktif yap
+    </label>
+    <button class="btn btn-primary text-nowrap"><i class="bi bi-plus"></i> Dönem ekle</button>
+</form>
+
+<div class="kart">
+    <div class="table-responsive">
+        <table class="table tablo align-middle mb-0">
+            <thead><tr><th>Dönem</th><th>Açılan ders</th><th>Girilen sınav</th><th class="text-end"></th></tr></thead>
+            <tbody>
+            @foreach (var d in Model.Donemler)
+            {
+                <tr>
+                    <td>
+                        <span class="fw-medium text-nowrap">@d.Ad</span>
+                        @if (d.Aktif) { <span class="badge text-bg-primary ms-2">Aktif</span> }
+                        @if (d.Kapali) { <span class="badge text-bg-secondary ms-2" title="Dersleri salt okunur">Kapalı · arşiv</span> }
+                    </td>
+                    <td><a asp-controller="Dersler" asp-action="Acilislar" asp-route-donemId="@d.Id">@d.AcilisSayisi</a></td>
+                    <td>@d.SinavSayisi</td>
+                    <td class="text-end text-nowrap">
+                        <form asp-action="Kapat" method="post" class="d-inline"
+                              onsubmit="return confirm('@(d.Kapali ? $"{d.Ad} yeniden açılsın mı?" : $"{d.Ad} kapatılıp arşivlensin mi? Dönemin bütün dersleri salt okunur olur; gerekirse yeniden açabilirsiniz.")')">
+                            <input type="hidden" name="id" value="@d.Id" />
+                            <input type="hidden" name="kapat" value="@(d.Kapali ? "false" : "true")" />
+                            <button class="btn btn-sm btn-outline-secondary"><i class="bi @(d.Kapali ? "bi-unlock" : "bi-archive") me-1"></i>@(d.Kapali ? "Yeniden aç" : "Kapat ve arşivle")</button>
+                        </form>
+                        @if (!d.Aktif)
+                        {
+                            <form asp-action="AktifYap" method="post" class="d-inline">
+                                <input type="hidden" name="id" value="@d.Id" />
+                                <button class="btn btn-sm btn-outline-primary">Aktif yap</button>
+                            </form>
+                            @if (d.AcilisSayisi == 0)
+                            {
+                                <form asp-action="Sil" method="post" class="d-inline" onsubmit="return confirm('Dönem silinsin mi?')">
+                                    <input type="hidden" name="id" value="@d.Id" />
+                                    <button class="btn btn-sm btn-outline-danger" title="Dönemi sil"><i class="bi bi-trash"></i><span class="visually-hidden">Sil</span></button>
+                                </form>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

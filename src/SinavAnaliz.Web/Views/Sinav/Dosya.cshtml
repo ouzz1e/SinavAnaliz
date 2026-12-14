@@ -1,0 +1,60 @@
+@model DosyaAdimiVM
+@{
+    ViewData["Title"] = $"{Model.Baslik.DersKodu} {Model.Baslik.TurAdi} · Optik dosyası";
+    var o = Model.Okuma;
+}
+<partial name="_SinavBasligi" model="Model.Baslik" />
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form asp-action="Dosya" asp-route-id="@Model.Baslik.SinavId" method="post" enctype="multipart/form-data" class="kart p-4">
+            <h2 class="h6 mb-1">Optik okuyucu dosyası</h2>
+            <p class="small text-body-secondary mb-3">
+                Optik okuyucunun ürettiği .txt dosyası. Format: <strong>@(Model.SablonAdi ?? "tanımlı değil")</strong>.
+                Cevap anahtarını optik forma numarası 000000000 olacak şekilde işaretlediyseniz otomatik getirilir.
+            </p>
+            <div class="yukleme-kutusu mb-3">
+                <input type="file" name="dosya" accept=".txt,.dat" class="form-control" aria-label="Optik dosyası" required />
+            </div>
+            @if (Model.SonucVar)
+            {
+                <div class="alert alert-warning small py-2">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    Yeni dosya yüklerseniz bu sınavın eşleştirme ve puanları silinir; cevap anahtarı korunur.
+                </div>
+            }
+            <div class="d-flex justify-content-end gap-2">
+                @if (o != null)
+                {
+                    <a asp-action="Anahtar" asp-route-id="@Model.Baslik.SinavId" class="btn btn-outline-secondary">Mevcut dosyayla devam</a>
+                }
+                <button class="btn btn-primary">Yükle ve devam et <i class="bi bi-arrow-right ms-1"></i></button>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-5">
+        @if (o != null)
+        {
+            <div class="kart p-4">
+                <h2 class="h6 mb-3">Yüklü dosya</h2>
+                <dl class="ozet-listesi mb-0">
+                    <dt>Öğrenci satırı</dt><dd>@o.Ogrenciler.Count</dd>
+                    <dt>Cevap anahtarı satırı</dt><dd>@(o.CevapAnahtarlari.Count == 0 ? "yok" : string.Join(", ", o.CevapAnahtarlari.Select(a => a.Kitapcik ?? "?")) + " kitapçığı")</dd>
+                    <dt>En uzun cevap dizisi</dt><dd>@o.EnUzunCevap soru</dd>
+                    <dt>Kodlama</dt><dd>@o.Kodlama</dd>
+                    @if (Model.YukluSablonAdi != null) { <dt>Format</dt><dd>@Model.YukluSablonAdi <span class="small text-body-secondary">(artık yürürlükte değil)</span></dd> }
+                    <dt>Uyarı</dt><dd>@o.Uyarilar.Count</dd>
+                </dl>
+            </div>
+        }
+        else
+        {
+            <div class="kart p-4 small text-body-secondary">
+                <i class="bi bi-info-circle me-1"></i>
+                Dosyanın bu formatla doğru okunduğundan emin değilseniz önce yükleyip özetine bakın; yanlışsa
+                farklı dosyayı yeniden yükleyebilirsiniz.
+            </div>
+        }
+    </div>
+</div>

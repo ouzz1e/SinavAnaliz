@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is string t ? $"{t} · " : "")Sınav Değerlendirme ve Analiz Sistemi</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="icon" type="image/png" href="~/img/selcuk-logo-64.png" />
+    @await RenderSectionAsync("Stiller", required: false)
+</head>
+<body>
+    <header class="ust-cubuk">
+        <div class="container-xl d-flex align-items-center gap-3">
+            <a class="marka" asp-area="" asp-controller="Pano" asp-action="Index">
+                <img src="~/img/selcuk-logo.png" alt="Selçuk Üniversitesi" class="marka-logo" />
+                <span>
+                    <span class="marka-ad">Sınav Değerlendirme ve Analiz Sistemi</span>
+                    <span class="marka-alt">Selçuk Üniversitesi · Teknoloji Fakültesi</span>
+                </span>
+            </a>
+
+            <nav class="ust-menu d-none d-md-flex" aria-label="Ana menü">
+                @if (User.IsInRole(Roller.OgretimElemani) || User.IsInRole(Roller.BolumBaskani) || User.IsInRole(Roller.Dekan))
+                {
+                    <a asp-area="" asp-controller="Pano" asp-action="Index" class="@(ViewContext.RouteData.Values["area"] == null && ViewContext.RouteData.Values["controller"] as string is "Pano" or "Ders" or "Sinav" or "Analiz" or "DonemSonu" or "NotBilesenleri" or "OgrenmeCiktisi" ? "active" : "")">Dersler</a>
+                }
+                @if (User.IsInRole(Roller.SistemYoneticisi) || User.IsInRole(Roller.BolumBaskani) || User.IsInRole(Roller.Dekan))
+                {
+                    <a asp-area="Yonetim" asp-controller="Ana" asp-action="Index" class="@(ViewContext.RouteData.Values["area"] as string == "Yonetim" || ViewContext.RouteData.Values["controller"] as string is "Onay" or "OptikForm" or "IslemKayitlari" or "Rapor" && (User.IsInRole(Roller.Dekan) || User.IsInRole(Roller.BolumBaskani) || User.IsInRole(Roller.SistemYoneticisi)) ? "active" : "")">Yönetim</a>
+                }
+            </nav>
+
+            <div class="ms-auto d-flex align-items-center gap-2">
+                @await Component.InvokeAsync("DonemSecici")
+
+                <div class="dropdown">
+                    <button class="btn kullanici-dugme dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="avatar">@User.BasHarfler()</span>
+                        <span class="kullanici-bilgi d-none d-xl-flex">
+                            <span class="kullanici-ad">@User.GorunenAd()</span>
+                            <span class="kullanici-rol">@string.Join(" · ", Roller.Tumu.Where(User.IsInRole).Select(Roller.GorunenAd))</span>
+                        </span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li class="dropdown-header d-xl-none fw-semibold text-body">@User.GorunenAd()</li>
+                        <li class="dropdown-header">
+                            @string.Join(" · ", Roller.Tumu.Where(User.IsInRole).Select(Roller.GorunenAd))
+                        </li>
+                        @if (User.IsInRole(Roller.OgretimElemani) || User.IsInRole(Roller.BolumBaskani) || User.IsInRole(Roller.Dekan))
+                        {
+                            <li class="d-md-none"><a class="dropdown-item" asp-area="" asp-controller="Pano" asp-action="Index"><i class="bi bi-journal-bookmark me-2"></i>Dersler</a></li>
+                        }
+                        @if (User.IsInRole(Roller.SistemYoneticisi) || User.IsInRole(Roller.BolumBaskani) || User.IsInRole(Roller.Dekan))
+                        {
+                            <li class="d-md-none"><a class="dropdown-item" asp-area="Yonetim" asp-controller="Ana" asp-action="Index"><i class="bi bi-gear me-2"></i>Yönetim</a></li>
+                        }
+                        <li><a class="dropdown-item" asp-area="" asp-controller="IslemKayitlari" asp-action="Index"><i class="bi bi-clock-history me-2"></i>İşlem kayıtları</a></li>
+                        <li><a class="dropdown-item" asp-area="" asp-controller="Hesap" asp-action="SifreDegistir"><i class="bi bi-key me-2"></i>Şifre değiştir</a></li>
+                        <li><hr class="dropdown-divider" /></li>
+                        <li>
+                            <form asp-area="" asp-controller="Hesap" asp-action="Cikis" method="post">
+                                <button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Çıkış</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container-xl py-4">
+        <partial name="_Bildirimler" />
+        @RenderBody()
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

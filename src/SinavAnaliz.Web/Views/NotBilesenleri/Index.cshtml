@@ -1,0 +1,142 @@
+@using SinavAnaliz.Services.Analiz
+@model NotBilesenleriVM
+@{
+    var y = Model.Yapi;
+    ViewData["Title"] = $"{Model.DersKodu} · Değerlendirme bileşenleri";
+    var ara = y.Bilesenler.Where(b => b.Grup == DegerlendirmeGrubu.AraSinav).ToList();
+    var fin = y.Bilesenler.Where(b => b.Grup == DegerlendirmeGrubu.Final).ToList();
+    var yaz = Model.Yazabilir;
+    string P(decimal? d) => d?.ToString("0.##") ?? "";
+}
+<div class="sayfa-baslik">
+    <div>
+        <partial name="_Yol" model="@(new (string, string?)[] { ("Dersler", Url.Action("Index", "Pano")), (Model.DersKodu + " " + Model.DersAdi, Url.Action("Detay", "Ders", new { id = Model.AcilisId })), ("Değerlendirme bileşenleri", null) })" />
+        <h1 class="h4 mb-1">Değerlendirme bileşenleri</h1>
+        <p class="text-body-secondary mb-0">@Model.DersKodu @Model.DersAdi · proje, ödev, kısa sınav ve bonus</p>
+    </div>
+    <a asp-controller="DonemSonu" asp-action="Index" asp-route-id="@Model.AcilisId" class="btn btn-outline-primary"><i class="bi bi-calculator me-1"></i>Dönem sonu notları</a>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <section class="kart h-100">
+            <div class="kart-baslik">Grup içi ağırlıklar</div>
+            <form asp-action="Agirliklar" asp-route-id="@Model.AcilisId" method="post" class="p-4">
+                <p class="small text-body-secondary">
+                    Her grubun puanı kendi içindeki ağırlıklarla hesaplanır, sonra dekanlığın belirlediği oranla başarı notuna yansır:
+                    <strong>ara sınav grubu %@y.VizeYuzdesi</strong>, <strong>yarıyıl sonu grubu %@y.FinalYuzdesi</strong>. Her grubun toplamı %100 olmalı.
+                </p>
+                <div class="row g-4">
+                    @foreach (var (baslik, sinav, alan, liste, toplam) in new[]
+                    {
+                        ("Ara sınav grubu", "Ara sınav (vize)", "vizeGrupIci", ara, y.AraToplam),
+                        ("Yarıyıl sonu grubu", "Final / bütünleme", "finalGrupIci", fin, y.FinalToplam)
+                    })
+                    {
+                        <div class="col-md-6">
+                            <h2 class="h6 d-flex align-items-center gap-2">@baslik
+                                <span class="badge @(toplam == 100 ? "text-bg-success" : "text-bg-danger") ms-auto">toplam %@toplam</span>
+                            </h2>
+                            <div class="input-group input-group-sm mb-2">
+                                <span class="input-group-text flex-grow-1">@sinav</span>
+                                <input name="@alan" type="number" min="0" max="100" value="@(alan == "vizeGrupIci" ? y.VizeGrupIci : y.FinalGrupIci)" class="form-control" style="max-width:5rem" disabled="@(!yaz)" aria-label="@sinav ağırlığı" />
+                                <span class="input-group-text">%</span>
+                            </div>
+                            @foreach (var b in liste)
+                            {
+                                <div class="input-group input-group-sm mb-2">
+                                    <span class="input-group-text flex-grow-1">@b.Ad</span>
+                                    <input name="agirlik[@b.Id]" type="number" min="1" max="99" value="@b.Agirlik" class="form-control" style="max-width:5rem" disabled="@(!yaz)" aria-label="@b.Ad ağırlığı" />
+                                    <span class="input-group-text">%</span>
+                                    @if (yaz)
+                                    {
+                                        <button class="btn btn-outline-danger" formaction="@Url.Action("Sil", new { id = Model.AcilisId, bilesenId = b.Id })" title="Sil"
+                                                onclick="return confirm('@b.Ad bileşeni ve girilen puanları silinsin mi? Ağırlığı sınava geri eklenir.')" aria-label="@b.Ad sil"><i class="bi bi-trash"></i></button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+                @if (yaz) { <button class="btn btn-primary mt-2"><i class="bi bi-check2 me-1"></i>Ağırlıkları kaydet</button> }
+            </form>
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="kart h-100" id="bilesen-ekle">
+            <div class="kart-baslik">Bileşen ekle</div>
+            @if (yaz)
+            {
+                <form asp-action="Ekle" asp-route-id="@Model.AcilisId" method="post" class="p-4">
+                    <div class="mb-2">
+                        <label class="form-label small" for="b-ad">Ad</label>
+                        <input id="b-ad" name="ad" value="@Context.Request.Query["ad"]" autofocus="@(!string.IsNullOrEmpty(Context.Request.Query["ad"]))" class="form-control" maxlength="100" required placeholder="Proje, Ödev 1, Kısa sınav…" />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-7">
+                            <label class="form-label small" for="b-grup">Grup</label>
+                            <select id="b-grup" name="grup" class="form-select">
+                                <option value="@((int)DegerlendirmeGrubu.AraSinav)">Ara sınav grubu</option>
+                                <option value="@((int)DegerlendirmeGrubu.Final)">Yarıyıl sonu grubu</option>
+                            </select>
+                        </div>
+                        <div class="col-5">
+                            <label class="form-label small" for="b-agirlik">Grup içi %</label>
+                            <input id="b-agirlik" name="agirlik" type="number" min="1" max="99" required class="form-control" />
+                        </div>
+                    </div>
+                    <button class="btn btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Ekle</button>
+                    <p class="small text-body-secondary mt-3 mb-0">Yeni bileşenin ağırlığı sınavın grup içi payından düşülür. Örnek: ara sınav grubu = sınav %70 + proje %20 + kısa sınav %10.</p>
+                </form>
+            }
+            else
+            {
+                <p class="p-4 text-body-secondary small mb-0">Bileşenleri yalnızca dersin öğretim elemanları düzenleyebilir; ders kesinleşmişse ya da dönem kapalıysa düzenlenemez.</p>
+            }
+        </section>
+    </div>
+</div>
+
+<section class="kart mb-4" id="bonus">
+    <div class="kart-baslik d-flex flex-wrap align-items-center gap-2">
+        <span class="me-auto">Öğrenci puanları</span>
+        <span class="small fw-normal text-body-secondary">Puanlar 0–100 · bonus en fazla @y.EnFazlaBonus puan (dekanlık kuralı) · boş = 0</span>
+    </div>
+    @if (Model.Ogrenciler.Count == 0)
+    {
+        <p class="p-4 text-body-secondary mb-0">Derse kayıtlı öğrenci yok.</p>
+    }
+    else
+    {
+        <form asp-action="Puanlar" asp-route-id="@Model.AcilisId" method="post">
+            <div class="table-responsive tablo-kaydirma">
+                <table class="table tablo align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Numara</th><th>Ad soyad</th>
+                            @foreach (var b in y.Bilesenler) { <th class="text-end">@b.Ad <span class="fw-normal text-body-secondary">(%@b.Agirlik)</span></th> }
+                            <th class="text-end">Bonus</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var o in Model.Ogrenciler)
+                    {
+                        <tr>
+                            <td class="font-monospace">@o.Numara</td>
+                            <td>@o.AdSoyad</td>
+                            @foreach (var b in y.Bilesenler)
+                            {
+                                <td class="text-end"><input name="p_@(b.Id)_@(o.OgrenciId)" value="@P(Model.Puanlar.TryGetValue($"{b.Id}_{o.OgrenciId}", out var p) ? p : null)" inputmode="decimal"
+                                                            class="form-control form-control-sm text-end ms-auto" style="width:5rem" disabled="@(!yaz)" aria-label="@o.Numara @b.Ad" /></td>
+                            }
+                            <td class="text-end"><input name="b_@o.OgrenciId" value="@P(Model.Bonuslar.TryGetValue(o.OgrenciId, out var bn) ? bn : null)" inputmode="decimal"
+                                                        class="form-control form-control-sm text-end ms-auto" style="width:5rem" disabled="@(!yaz)" aria-label="@o.Numara bonus" /></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            @if (yaz) { <div class="p-3 border-top"><button class="btn btn-primary"><i class="bi bi-check2 me-1"></i>Puanları kaydet</button></div> }
+        </form>
+    }
+</section>

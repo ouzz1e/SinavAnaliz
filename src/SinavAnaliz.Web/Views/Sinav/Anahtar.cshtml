@@ -1,0 +1,433 @@
+@model AnahtarAdimiVM
+@{
+    ViewData["Title"] = $"{Model.Baslik.DersKodu} {Model.Baslik.TurAdi} · Cevap anahtarı";
+}
+<partial name="_SinavBasligi" model="Model.Baslik" />
+
+<section class="kart mb-4" id="kitapcik-belgeleri">
+    <div class="kart-baslik d-flex flex-wrap align-items-center gap-2">
+        <i class="bi bi-file-earmark-text text-body-secondary"></i>
+        <span class="me-auto">Soru kitapçıkları</span>
+        <span class="small fw-normal text-body-secondary">PDF, Word (.docx) ya da taranmış görsel (JPG/PNG), kitapçık başına bir belge</span>
+    </div>
+    <div class="p-4">
+        <partial name="_KitapcikBelgeleri" model="(Model.Baslik.SinavId, Model.Belgeler, false)" />
+        @if (Model.Belgeler.Any(b => b.Kitapcik == "A"))
+        {
+            <form asp-action="YapayZekaOner" asp-route-id="@Model.Baslik.SinavId" method="post" class="mt-3 d-flex flex-wrap align-items-center gap-2"
+                  onsubmit="this.querySelector('button').disabled = true; this.querySelector('[data-bekle]').hidden = false;">
+                <button class="btn btn-outline-primary" disabled="@(!Model.YapayZekaHazir)" title="@(Model.YapayZekaHazir ? "" : "Yapay zekâ servisi tanımlı değil")">
+                    <i class="bi bi-stars me-1"></i>Yapay zekâ ile anahtarı ve kitapçık eşlemesini öner
+                </button>
+                <span class="small text-body-secondary" data-bekle hidden><span class="spinner-border spinner-border-sm me-1"></span>Belgeler okunuyor, bu işlem bir dakika kadar sürebilir…</span>
+                <span class="small text-body-secondary">A belgesinden cevap anahtarı ve soru metinleri; diğer kitapçıklardan soru ve şık sırası. Öneri kaydedilmez, siz kontrol edip kaydedersiniz.</span>
+            </form>
+        }
+        @if (!Model.YapayZekaHazir)
+        {
+            <p class="small text-body-secondary mt-3 mb-0">Yapay zekâ servisi tanımlı değil; cevap anahtarını ve kitapçık eşlemesini aşağıdan elle girebilir ya da optik dosyasındaki anahtar satırından getirebilirsiniz.</p>
+        }
+    </div>
+</section>
+
+<form asp-action="Anahtar" asp-route-id="@Model.Baslik.SinavId" method="post" id="anahtar-formu" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+    @if (Model.YapayZekaOnerisi)
+    {
+        <div class="alert alert-warning small" role="status">
+            <div class="d-flex gap-2"><i class="bi bi-stars"></i>
+                <strong>Yapay zekâ önerisi — henüz kaydedilmedi.</strong></div>
+            <div class="mt-1">Cevapları, soru eşlemesini ve şık sıralarını kitapçıklarla karşılaştırıp kontrol edin. "Kaydet ve devam et" dediğinizde anahtar onaylanmış olur ve puanlama buna göre yapılır.</div>
+            @if (Model.YapayZekaNotlari.Count > 0)
+            {
+                <ul class="mb-0 mt-2">@foreach (var n in Model.YapayZekaNotlari) { <li>@n</li> }</ul>
+            }
+        </div>
+    }
+    @for (var i = 0; i < Model.SoruMetinleri.Count; i++)
+    {
+        <input type="hidden" name="SoruMetinleri[@i]" value="@Model.SoruMetinleri[i]" />
+    }
+
+    @if (Model.OptiktenDolduruldu)
+    {
+        <div class="alert alert-info small d-flex gap-2 align-items-center">
+            <i class="bi bi-magic"></i>
+            <span>Cevap anahtarı optik dosyasındaki anahtar satır@(Model.OptiktekiAnahtarlar.Count > 1 ? "lar" : "")ından otomatik getirildi. Kontrol edip kaydedin.</span>
+        </div>
+    }
+
+    <div class="kart p-4 mb-4">
+        <div class="row g-3 align-items-start">
+            <div class="col-sm-4 col-md-3">
+                <label class="form-label" for="SoruSayisi">Soru sayısı</label>
+                <input asp-for="SoruSayisi" type="number" min="1" max="200" class="form-control" />
+            </div>
+            <div class="col-sm-8 col-md-5">
+                <label class="form-label" for="IptalSorular">İptal edilen sorular</label>
+                <input asp-for="IptalSorular" class="form-control" placeholder="Örn. 3, 17 — herkese tam puan verilir" />
+                <div class="form-text">A kitapçığında sorunun yanındaki "İptal" düğmesiyle de işaretleyebilirsiniz.</div>
+            </div>
+            <div class="col-md-4 small text-body-secondary pt-md-4">
+                Her soru eşit puanlıdır (Yönerge 5/5): <strong data-soru-puani>@(Model.SoruSayisi > 0 ? (100m / Model.SoruSayisi).ToString("0.##") : "—")</strong> puan.
+                @if (Model.SoruSayisi is > 0 and < 25) { <div class="text-warning-emphasis">Yönergeye göre test sınavında en az 25 soru olmalı.</div> }
+            </div>
+        </div>
+    </div>
+
+    <div id="kitapciklar">
+        @foreach (var k in Model.Kitapciklar)
+        {
+            <partial name="_KitapcikBolumu" model="(k, Model.OptiktekiAnahtarlar.GetValueOrDefault(k.Kitapcik))" />
+        }
+    </div>
+    <template id="kitapcik-sablonu"><partial name="_KitapcikBolumu" model='(new KitapcikGirdisi { Kitapcik = "__K__" }, (string?)null)' /></template>
+
+    <input type="hidden" asp-for="Kaynak" id="anahtar-kaynagi" />
+    <div class="kart p-3 mb-3 anahtar-onayi">
+        <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" name="Onaylandi" value="true" id="anahtar-onay" />
+            <label class="form-check-label fw-semibold" for="anahtar-onay">Cevap anahtarını ve kitapçık eşlemesini kontrol ettim, onaylıyorum.</label>
+        </div>
+        <div class="small text-body-secondary mt-1 ms-4">
+            Kaynak: <span id="anahtar-kaynak-metni">@(Model.Kaynak ?? "Elle giriş")</span>.
+            @if (Model.OnayBilgisi != null) { <span>Son onay: @Model.OnayBilgisi.</span> }
+            Onaylamadan değerlendirme başlamaz; anahtarda değişiklik yaparsanız yeniden onaylamanız gerekir.
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between gap-2">
+        <button type="button" class="btn btn-outline-secondary" id="kitapcik-ekle"><i class="bi bi-plus me-1"></i>Kitapçık ekle</button>
+        <div class="ms-auto d-flex gap-2">
+            <a asp-action="Dosya" asp-route-id="@Model.Baslik.SinavId" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Geri</a>
+            <button class="btn btn-primary" id="anahtar-kaydet" disabled>Onayla ve devam et <i class="bi bi-arrow-right ms-1"></i></button>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    // Cevap anahtarı: metin kutusu ile tıklanabilir şık ızgarası birbirini günceller.
+    (() => {
+        const SIKLAR = 'ABCDE';
+        const soruSayisi = document.getElementById('SoruSayisi');
+        const soruPuani = document.querySelector('[data-soru-puani]');
+        const iptalGirdisi = document.getElementById('IptalSorular');
+        const iptaller = () => iptalGirdisi.value.split(/[\s,;]+/).map(Number).filter(x => Number.isInteger(x) && x > 0);
+
+        // Sorular optik formdaki gibi 10'arlı sütunlara dizilir: 1–10 alt alta, sonra 11–20…
+        const SUTUN = 10;
+        function sutunlar(izgara, n) {
+            izgara.replaceChildren();
+            const bloklar = [];
+            for (let i = 0; i < n; i += SUTUN) {
+                const blok = Object.assign(document.createElement('div'), { className: 'soru-blogu' });
+                izgara.append(blok);
+                bloklar.push(blok);
+            }
+            return i => bloklar[Math.floor(i / SUTUN)];
+        }
+
+        function izgarayiCiz(bolum) {
+            const girdi = bolum.querySelector('[data-cevap-girdisi]');
+            const izgara = bolum.querySelector('[data-sik-izgarasi]');
+            const n = parseInt(soruSayisi.value) || 0;
+            const cevaplar = girdi.value.toUpperCase();
+            const sutun = sutunlar(izgara, n);
+            for (let i = 0; i < n; i++) {
+                const satir = document.createElement('div');
+                satir.className = 'sik-satiri';
+                const no = document.createElement('span');
+                no.className = 'sik-no';
+                no.textContent = i + 1;
+                satir.append(no);
+                for (const s of SIKLAR) {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.textContent = s;
+                    b.className = 'sik' + (cevaplar[i] === s ? ' secili' : '');
+                    b.setAttribute('aria-label', `${i + 1}. soru ${s}`);
+                    b.addEventListener('click', () => {
+                        const dizi = girdi.value.toUpperCase().padEnd(n, '?').slice(0, n).split('');
+                        dizi[i] = s;
+                        girdi.value = dizi.join('');
+                        izgarayiCiz(bolum);
+                    });
+                    satir.append(b);
+                }
+                // İptal (A numarasıyla): yalnızca A kitapçığında, satırdan işaretlenir; "İptal edilen sorular" kutusuna yazılır.
+                if (bolum.dataset.kitapcik === 'A') {
+                    const iptal = iptaller().includes(i + 1);
+                    satir.classList.toggle('iptal', iptal);
+                    const d = document.createElement('button');
+                    d.type = 'button';
+                    d.className = 'sik-iptal';
+                    d.textContent = iptal ? 'Geri al' : 'İptal';
+                    d.setAttribute('aria-pressed', iptal);
+                    d.setAttribute('aria-label', `${i + 1}. soruyu iptal et`);
+                    d.title = iptal ? 'İptali geri al' : 'Soruyu iptal et: herkese tam puan verilir';
+                    d.addEventListener('click', () => {
+                        const liste = iptaller().filter(x => x !== i + 1);
+                        if (!iptal) liste.push(i + 1);
+                        iptalGirdisi.value = liste.sort((x, y) => x - y).join(', ');
+                        izgarayiCiz(bolum);
+                    });
+                    satir.append(d);
+                }
+                sutun(i).append(satir);
+            }
+            const eksik = n - cevaplar.replace(/[^A-E]/g, '').length;
+            girdi.classList.toggle('is-invalid', cevaplar.length > 0 && (cevaplar.length !== n || /[^A-E]/.test(cevaplar)));
+            girdi.title = eksik > 0 ? `${eksik} soru eksik` : '';
+            bolumler().forEach(eslemeyiCiz); // anahtar değişince eşleme tablolarındaki harfler de değişir
+        }
+
+        const form = document.getElementById('anahtar-formu');
+        const kap = document.getElementById('kitapciklar');
+        const bolumler = () => [...kap.querySelectorAll('[data-kitapcik]')];
+        const anahtari = b => (b?.querySelector('[data-cevap-girdisi]').value ?? '').trim().toUpperCase();
+        const aBolumu = () => bolumler().find(b => b.dataset.kitapcik === 'A');
+        const soruAdedi = () => parseInt(soruSayisi.value) || 0;
+
+        // ---------- B, C, D kitapçıklarının A karşılığı ----------
+        // Asıl değer "Siralama" kutusundaki metindir; tablo, yapıştırma ve öneri yalnızca onu yazar.
+
+        /** Kutudaki metin → [B'nin 1. sorusunun A no, ...]; "?" = seçilmedi (0). Boş = hiçbiri seçilmedi; geçersizse null. */
+        function siralamaOku(b, n) {
+            const metin = b.querySelector('[data-siralama]').value.trim();
+            if (!metin) return Array(n).fill(0);
+            const d = metin.split(/[\s,;]+/).filter(Boolean).map(x => x === '?' ? 0 : Number(x));
+            const secilen = d.filter(x => x);
+            const gecerli = d.length === n && d.every(x => Number.isInteger(x) && x >= 0 && x <= n) && new Set(secilen).size === secilen.length;
+            return gecerli ? d : null;
+        }
+
+        function siralamaYaz(b, d) {
+            b.querySelector('[data-siralama]').value = d.every(x => !x) ? '' : d.map(x => x || '?').join(',');
+            eslemeyiCiz(b);
+        }
+
+        /** "3:BACDE; 7:CAB" → {3: "BACDE", 7: "CAB"}; hatalı parçalar yok sayılır (sunucu kaydederken uyarır). */
+        function sikHaritasi(b) {
+            const h = {};
+            for (const p of (b.querySelector('[data-sik-siralamasi]')?.value ?? '').toUpperCase().split(/[;,\n]+/)) {
+                const m = p.trim().match(/^(\d+)\s*:\s*([A-E]+)$/);
+                if (m) h[+m[1]] = m[2];
+            }
+            return h;
+        }
+
+        /** Bu kitapçığın k. sorusundaki doğru şıkkın A kitapçığındaki harfi. */
+        const aHarfi = (harita, k, harf) => harita[k]?.[SIKLAR.indexOf(harf)] ?? harf;
+
+        /** Seçilmemiş soru sayısı; sıra geçersizse -1. */
+        function secilmeyen(b) {
+            if (!b.querySelector('[data-esleme-izgarasi]')) return 0;
+            const d = siralamaOku(b, soruAdedi());
+            return d ? d.filter(x => !x).length : -1;
+        }
+
+        function eslemeyiCiz(b) {
+            const izgara = b.querySelector('[data-esleme-izgarasi]');
+            if (!izgara) return; // A kitapçığı
+            const ozet = b.querySelector('[data-esleme-ozeti]');
+            const n = soruAdedi(), aA = anahtari(aBolumu()), aB0 = anahtari(b), harita = sikHaritasi(b);
+            // Bu kitapçığın doğru şıkları A harflerine çevrilir; şık sırası değişen sorular da karşılaştırılabilsin.
+            const aB = [...aB0].map((h, i) => aHarfi(harita, i + 1, h)).join('');
+            const hepsi = b.querySelector('[data-esleme-hepsi]').checked;
+            const d = siralamaOku(b, n);
+            izgara.replaceChildren();
+            if (!d) {
+                ozet.textContent = '· soru sırası geçersiz; düzeltin';
+                ozet.className = 'text-danger';
+                return;
+            }
+
+            // Satırlar A kitapçığının soruları; her satırda o sorunun bu kitapçıktaki numarası seçilir.
+            // Asıl değer d'dir: d[k-1] = bu kitapçığın k. sorusunun A numarası (0 = seçilmedi).
+            const harf = b.dataset.kitapcik;
+            const bosta = k => !d[k - 1];
+            let farkli = 0, bos = 0;
+            const sutun = sutunlar(izgara, n);
+            for (let j = 1; j <= n; j++) {
+                const bNo = d.indexOf(j) + 1, hA = aA[j - 1] ?? '?';
+                const uyusmaz = bNo > 0 && aB[bNo - 1] !== hA;
+                if (!bNo) bos++; else if (uyusmaz) farkli++;
+
+                const hucre = document.createElement('label');
+                hucre.className = 'esleme-hucresi' + (!bNo ? ' bos' : uyusmaz ? ' uyusmaz' : '');
+                hucre.title = !bNo ? `${harf} kitapçığındaki karşılığı seçilmedi` : uyusmaz ? `Doğru şık farklı: A'da ${hA}, ${harf}'de ${aB0[bNo - 1]}${harita[bNo] ? ` (A'daki karşılığı ${aB[bNo - 1]})` : ''}` : '';
+                const no = Object.assign(document.createElement('span'), { className: 'sik-no', textContent: j });
+                const hf = Object.assign(document.createElement('span'), { className: 'esleme-harf', textContent: hA });
+                const ok = Object.assign(document.createElement('i'), { className: 'bi bi-arrow-right text-body-secondary' });
+
+                const sec = document.createElement('select');
+                sec.className = 'form-select form-select-sm';
+                sec.setAttribute('aria-label', `A kitapçığı ${j}. sorunun ${harf} kitapçığındaki karşılığı`);
+                if (!bNo) sec.add(new Option('Seçin', 0, true, true));
+                // Doğru şıkkı aynı olan sorular listelenir. Boş satırda aynı harfli boşta soru kalmadıysa (anahtarda harf
+                // farkı varsa) boştaki diğer sorular da eklenir; hepsi için "Doğru şıkkı farklı soruları da listele".
+                const ayniHarfBosta = [...Array(n).keys()].some(k => aB[k] === hA && bosta(k + 1));
+                for (let k = 1; k <= n; k++) {
+                    if (!(hepsi || k === bNo || aB[k - 1] === hA || (!bNo && !ayniHarfBosta && bosta(k)))) continue;
+                    const not = bosta(k) ? ' · boşta' : k !== bNo ? ` · A ${d[k - 1]}. soruda` : '';
+                    sec.add(new Option(`${harf} ${k} (${aB0[k - 1] ?? '?'}${harita[k] ? '→' + aB[k - 1] : ''})${not}`, k, false, k === bNo));
+                }
+                sec.addEventListener('change', () => {
+                    // Seçilen soru başka bir A sorusuna verilmişse o A sorusu bu satırın eski karşılığını alır (yer değiştirir).
+                    const yeni = +sec.value, eskiA = d[yeni - 1];
+                    d[yeni - 1] = j;
+                    if (bNo) d[bNo - 1] = eskiA;
+                    siralamaYaz(b, d);
+                });
+
+                hucre.append(no, hf, ok, sec);
+                sutun(j - 1).append(hucre);
+            }
+
+            const parcalar = [];
+            if (bos) parcalar.push(`${bos} sorunun karşılığını seçin`);
+            if (farkli) parcalar.push(`${farkli} soruda doğru şık tutmuyor`);
+            ozet.textContent = parcalar.length ? '· ' + parcalar.join(', ') : '· doğru şıklar tutarlı';
+            ozet.className = bos || farkli ? 'text-danger fw-semibold' : 'text-success';
+            if (bos) b.querySelector('[data-esleme-kap]').open = true;
+        }
+
+        /** Excel'den yapıştırılan "A no – B no" tablosu (veya tek sütun A numaraları) → sıralama. */
+        function yapistir(b) {
+            const n = soruAdedi(), harf = b.dataset.kitapcik;
+            const sutun = b.querySelector('[data-yapistir-sirasi]');
+            const durum = b.querySelector('[data-yapistir-durumu]');
+            const hata = m => { durum.textContent = m; durum.className = 'small text-danger'; };
+            const ciftler = [], tekler = [];
+
+            for (const satir of b.querySelector('[data-yapistir-metni]').value.split(/\r?\n/)) {
+                const p = satir.trim().split(/[\t;,]+|\s+/).filter(Boolean);
+                if (!p.length) continue;
+                if (p.every(x => /^\d+$/.test(x))) {
+                    if (p.length >= 2) ciftler.push([+p[0], +p[1]]); else tekler.push(+p[0]);
+                    continue;
+                }
+                // Başlık satırı ("A Kitapçığı ⇥ B Kitapçığı", "B no ⇥ A no"): sütun sırasını ondan al
+                const s = satir.split('\t');
+                const icerir = (metin, h) => new RegExp(`(^|[^A-Za-zÇĞİÖŞÜçğıöşü])${h}([^A-Za-zÇĞİÖŞÜçğıöşü]|$)`).test(metin ?? '');
+                if (icerir(s[0], 'A') && icerir(s[1], harf)) sutun.value = 'AB';
+                else if (icerir(s[0], harf) && icerir(s[1], 'A')) sutun.value = 'BA';
+            }
+
+            let d;
+            if (ciftler.length) {
+                d = Array(n).fill(0);
+                for (const [x, y] of ciftler) {
+                    const [aNo, bNo] = sutun.value === 'AB' ? [x, y] : [y, x];
+                    if (aNo < 1 || aNo > n || bNo < 1 || bNo > n) return hata(`"${x} ${y}" satırı 1–${n} aralığında değil.`);
+                    if (d[bNo - 1]) return hata(`${harf} ${bNo}. soru tabloda iki kez geçiyor.`);
+                    d[bNo - 1] = aNo;
+                }
+                const eksik = d.map((x, i) => x ? null : i + 1).filter(Boolean);
+                if (eksik.length) return hata(`Tabloda ${harf} kitapçığının şu soruları yok: ${eksik.slice(0, 10).join(', ')}${eksik.length > 10 ? '…' : ''}`);
+            } else {
+                d = tekler;
+                if (d.length !== n) return hata(`Tek sütun yapıştırıldı: ${n} sayı olmalı, ${d.length} sayı var.`);
+            }
+            const tekrar = d.find((x, i) => d.indexOf(x) !== i);
+            if (tekrar) return hata(`A ${tekrar}. soru iki kez eşlenmiş.`);
+            if (d.some(x => x < 1 || x > n)) return hata(`A numaraları 1–${n} aralığında olmalı.`);
+
+            siralamaYaz(b, d);
+            durum.textContent = `${n} sorunun karşılığı alındı. Tabloda kontrol edebilirsiniz.`;
+            durum.className = 'small text-success';
+            b.querySelector('[data-esleme-kap]').open = true;
+        }
+
+        function bolumuBaslat(b) {
+            b.querySelector('[data-cevap-girdisi]').addEventListener('input', () => izgarayiCiz(b));
+            b.querySelector('[data-optikten]')?.addEventListener('click', e => {
+                b.querySelector('[data-cevap-girdisi]').value = e.currentTarget.dataset.optikten;
+                izgarayiCiz(b);
+            });
+            b.querySelector('[data-ayni-sira]')?.addEventListener('click', () => {
+                siralamaYaz(b, Array.from({ length: soruAdedi() }, (_, i) => i + 1));
+            });
+            b.querySelector('[data-ters-sira]')?.addEventListener('click', () => {
+                siralamaYaz(b, Array.from({ length: soruAdedi() }, (_, i) => soruAdedi() - i));
+            });
+            b.querySelector('[data-siralama]')?.addEventListener('input', () => eslemeyiCiz(b));
+            b.querySelector('[data-sik-siralamasi]')?.addEventListener('input', () => eslemeyiCiz(b));
+            b.querySelector('[data-esleme-hepsi]')?.addEventListener('change', () => eslemeyiCiz(b));
+            b.querySelector('[data-yapistir-ac]')?.addEventListener('click', () => {
+                const panel = b.querySelector('[data-yapistir-paneli]');
+                panel.hidden = !panel.hidden;
+                if (!panel.hidden) panel.querySelector('textarea').focus();
+            });
+            b.querySelector('[data-yapistir-uygula]')?.addEventListener('click', () => yapistir(b));
+            b.querySelector('[data-kitapcik-kaldir]')?.addEventListener('click', () => { b.remove(); ekleDugmesi(); });
+            izgarayiCiz(b);
+        }
+        bolumler().forEach(bolumuBaslat);
+
+        // Yeni kitapçık: şablondan, sıradaki boş harfle (en fazla D)
+        const ekle = document.getElementById('kitapcik-ekle');
+        function ekleDugmesi() {
+            const sonraki = [...'ABCD'].find(h => !bolumler().some(b => b.dataset.kitapcik === h));
+            ekle.hidden = !sonraki;
+            ekle.lastChild.textContent = sonraki ? `${sonraki} kitapçığı ekle` : '';
+            return sonraki;
+        }
+        ekle.addEventListener('click', () => {
+            const harf = ekleDugmesi();
+            if (!harf) return;
+            const html = document.getElementById('kitapcik-sablonu').innerHTML.replaceAll('__K__', harf);
+            kap.insertAdjacentHTML('beforeend', html);
+            bolumuBaslat(kap.lastElementChild);
+            ekleDugmesi();
+        });
+        ekleDugmesi();
+
+        // Gönderimde alanları Kitapciklar[0..n].X olarak numarala (kaldırılan kitapçık boşluk bırakmasın)
+        document.getElementById('anahtar-formu').addEventListener('submit', e => {
+            const eksik = bolumler().find(b => secilmeyen(b) !== 0);
+            if (eksik) {
+                e.preventDefault();
+                const tablo = eksik.querySelector('[data-esleme-kap]');
+                tablo.open = true;
+                tablo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                const durum = eksik.querySelector('[data-oneri-durumu]');
+                durum.textContent = secilmeyen(eksik) > 0
+                    ? `Kaydetmeden önce ${eksik.dataset.kitapcik} kitapçığında ${secilmeyen(eksik)} sorunun A karşılığını seçin.`
+                    : `${eksik.dataset.kitapcik} kitapçığının soru sırası geçersiz; düzeltin.`;
+                durum.className = 'small mt-1 text-danger fw-semibold';
+                return;
+            }
+            bolumler().forEach((b, i) => b.querySelectorAll('[data-alan]').forEach(g => g.name = `Kitapciklar[${i}].${g.dataset.alan}`));
+        });
+
+        iptalGirdisi.addEventListener('input', () => { const a = aBolumu(); if (a) izgarayiCiz(a); });
+
+        soruSayisi.addEventListener('input', () => {
+            const n = parseInt(soruSayisi.value) || 0;
+            soruPuani.textContent = n > 0 ? (100 / n).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) : '—';
+            bolumler().forEach(izgarayiCiz);
+        });
+    })();
+
+    // Onay: kutu işaretlenmeden kaydedilemez; anahtarda bir şey değişirse onay kalkar ve kaynak "elle düzeltildi" olur.
+    (() => {
+        const form = document.getElementById('anahtar-formu');
+        const onay = document.getElementById('anahtar-onay'), kaydet = document.getElementById('anahtar-kaydet');
+        const kaynak = document.getElementById('anahtar-kaynagi'), kaynakMetni = document.getElementById('anahtar-kaynak-metni');
+        onay.addEventListener('change', () => kaydet.disabled = !onay.checked);
+        const degisti = e => {
+            if (e.target === onay) return;
+            onay.checked = false; kaydet.disabled = true;
+            if (kaynak.value && kaynak.value !== 'Elle giriş' && !kaynak.value.includes('elle düzeltildi')) {
+                kaynak.value += ' · elle düzeltildi';
+                kaynakMetni.textContent = kaynak.value;
+            }
+        };
+        form.addEventListener('input', degisti);
+        form.addEventListener('click', e => { if (e.target.closest('button.sik, button.sik-iptal, [data-optikten], #kitapcik-ekle, [data-kitapcik-kaldir]')) degisti(e); });
+    })();
+</script>
+}

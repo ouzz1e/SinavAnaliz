@@ -1,0 +1,152 @@
+@model OptikFormOneriVM
+@{
+    ViewData["Title"] = "Yeni optik form şablonu";
+    var alanlar = new[]
+    {
+        ("Numara", nameof(Model.NumaraBaslangic), nameof(Model.NumaraUzunluk), "numara"),
+        ("Sınav türü", nameof(Model.SinavTuruBaslangic), nameof(Model.SinavTuruUzunluk), "tur"),
+        ("Ad soyad", nameof(Model.AdSoyadBaslangic), nameof(Model.AdSoyadUzunluk), "ad"),
+        ("Kitapçık", nameof(Model.KitapcikBaslangic), nameof(Model.KitapcikUzunluk), "kitapcik"),
+        ("Cevaplar", nameof(Model.CevapBaslangic), nameof(Model.CevapUzunluk), "cevap"),
+    };
+    int Deger(string ad) => (int)typeof(OptikFormOneriVM).GetProperty(ad)!.GetValue(Model)!;
+}
+<div class="sayfa-baslik">
+    <div>
+        <a asp-action="Index" class="geri-baglanti"><i class="bi bi-arrow-left"></i> Optik form formatı</a>
+        <h1 class="h4 mb-1">Yeni optik form şablonu</h1>
+        <p class="text-body-secondary mb-0">Form, yürürlükteki şablonla dolu gelir. Değiştirip taslak olarak kaydedin; bir optik dosyayla denedikten sonra yürürlüğe koyarsınız.</p>
+    </div>
+</div>
+
+<form asp-action="Oner" method="post" novalidate>
+    <div asp-validation-summary="All" class="alert alert-danger py-2 small"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="kart p-4">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label asp-for="Ad" class="form-label"></label>
+                        <input asp-for="Ad" class="form-control" placeholder="Örn. 2027 yeni optik form" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="CevapAnahtariNumarasi" class="form-label"></label>
+                        <input asp-for="CevapAnahtariNumarasi" class="form-control font-monospace" />
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Aciklama" class="form-label"></label>
+                        <input asp-for="Aciklama" class="form-control" placeholder="Örn. Ad soyad alanı 20'den 25 karaktere çıktı" />
+                    </div>
+                </div>
+
+                <table class="table tablo align-middle mb-0">
+                    <thead><tr><th>Alan</th><th>Başlangıç (1'den)</th><th>Uzunluk</th></tr></thead>
+                    <tbody>
+                    @foreach (var (ad, bas, uzun, sinif) in alanlar)
+                    {
+                        <tr>
+                            <td><span class="alan-renk alan-@sinif"></span>@ad</td>
+                            <td>
+                                @* Kullanıcıya 1 tabanlı gösterilir, sunucuya 0 tabanlı gider *@
+                                <input type="number" min="1" class="form-control form-control-sm" style="max-width: 110px"
+                                       value="@(Deger(bas) + 1)" data-optik-bas="@sinif" aria-label="@ad başlangıç"
+                                       oninput="this.nextElementSibling.value = Math.max(0, (parseInt(this.value) || 1) - 1)" />
+                                <input type="hidden" name="@bas" value="@Deger(bas)" />
+                            </td>
+                            <td>
+                                <input type="number" min="0" name="@uzun" value="@Deger(uzun)" class="form-control form-control-sm"
+                                       style="max-width: 110px" data-optik-uzunluk="@sinif" aria-label="@ad uzunluk" />
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+                <p class="small text-body-secondary mt-2 mb-0">Kullanılmayan alan için uzunluğu 0 yapın (numara ve cevaplar zorunlu).</p>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="kart p-4">
+                <label for="ornek-satir" class="form-label">Önizleme: dosyadan bir satır yapıştırın</label>
+                <textarea id="ornek-satir" class="form-control font-monospace small" rows="2" spellcheck="false"></textarea>
+                <div id="optik-onizleme" class="optik-onizleme mt-3"></div>
+                <ul class="okunan-liste mt-3" id="optik-okunan" aria-live="polite"></ul>
+                <p class="small text-body-secondary mt-2 mb-0">Kutudaki örnek satır yürürlükteki şablona göre üretildi; optik dosyanızdan gerçek bir satır yapıştırıp kontrol edin.</p>
+            </div>
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                <button class="btn btn-primary">Taslak olarak kaydet</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    // Örnek satırı girilen konumlara göre renklendirir ve her alandan okunan değeri gösterir (sunucuya bir şey göndermez).
+    (() => {
+        const satir = document.getElementById('ornek-satir');
+        const onizleme = document.getElementById('optik-onizleme');
+        const okunan = document.getElementById('optik-okunan');
+        const alanlar = ['numara', 'tur', 'ad', 'kitapcik', 'cevap'];
+        const adlar = { numara: 'Numara', tur: 'Tür', ad: 'Ad soyad', kitapcik: 'Kitapçık', cevap: 'Cevaplar' };
+        const konum = a => ({
+            a,
+            bas: Math.max(0, (parseInt(document.querySelector(`[data-optik-bas="${a}"]`).value) || 1) - 1),
+            uz: parseInt(document.querySelector(`[data-optik-uzunluk="${a}"]`).value) || 0
+        });
+
+        // Örnek satır: yürürlükteki şablona göre bir öğrenci satırı
+        (() => {
+            const ornek = { numara: '221103001', tur: '1', ad: 'SENA DOĞAN', kitapcik: 'A' };
+            const k = alanlar.map(konum);
+            const d = Array(Math.max(...k.map(x => x.bas + x.uz))).fill(' ');
+            for (const { a, bas, uz } of k) {
+                const deger = a === 'cevap' ? Array.from({ length: uz }, (_, i) => 'ABCDE'[(i * 3) % 5]).join('') : ornek[a] ?? '';
+                [...deger.padEnd(uz).slice(0, uz)].forEach((c, i) => d[bas + i] = c);
+            }
+            satir.value = d.join('').replace(/\s+$/, '');
+        })();
+
+        function ciz() {
+            const metin = satir.value.split('\n')[0];
+            const araliklar = alanlar.map(konum).filter(x => x.uz > 0);
+            const alanBul = i => araliklar.find(x => i >= x.bas && i < x.bas + x.uz);
+
+            onizleme.replaceChildren();
+            for (let i = 0; i < metin.length; i++) {
+                const span = document.createElement('span');
+                span.textContent = metin[i] === ' ' ? '·' : metin[i];
+                const alan = alanBul(i);
+                span.className = alan ? `alan-${alan.a}` : 'alan-yok';
+                if (alan) span.title = adlar[alan.a];
+                onizleme.append(span);
+            }
+
+            // Her alandan okunan değer; sorun varsa kısa bir uyarı
+            okunan.replaceChildren();
+            const harf = c => !!c && /\p{L}/u.test(c);
+            for (const { a, bas, uz } of alanlar.map(konum)) {
+                const deger = metin.substr(bas, uz);
+                let uyari = '';
+                if (uz === 0) uyari = a === 'numara' || a === 'cevap' ? 'zorunlu alan' : '';
+                else if (araliklar.some(x => x.a !== a && bas < x.bas + x.uz && x.bas < bas + uz)) uyari = 'başka bir alanla çakışıyor';
+                else if (a === 'numara' && /[^\d\s]/.test(deger)) uyari = 'rakam olmayan karakter var';
+                else if (a === 'ad' && ((harf(metin[bas - 1]) && !alanBul(bas - 1) && harf(metin[bas])) || (harf(metin[bas + uz - 1]) && harf(metin[bas + uz]) && !alanBul(bas + uz)))) uyari = 'isim kesiliyor olabilir';
+                else if (a === 'kitapcik' && deger.trim() && !/^[A-D]$/.test(deger.trim())) uyari = 'A–D harfi bekleniyor';
+
+                const li = document.createElement('li');
+                li.innerHTML = `<span class="alan-renk alan-${a}"></span>`;
+                li.append(Object.assign(document.createElement('span'), { className: 'okunan-ad', textContent: adlar[a] }));
+                li.append(Object.assign(document.createElement('code'), { textContent: uz === 0 ? 'kullanılmıyor' : deger.trim() || '(boş)' }));
+                if (uyari) li.append(Object.assign(document.createElement('span'), { className: 'okunan-uyari', textContent: uyari }));
+                okunan.append(li);
+            }
+        }
+        document.querySelectorAll('[data-optik-bas],[data-optik-uzunluk]').forEach(i => i.addEventListener('input', ciz));
+        satir.addEventListener('input', ciz);
+        ciz();
+    })();
+</script>
+}

@@ -1,0 +1,114 @@
+@model PuanlarVM
+@{
+    ViewData["Title"] = $"{Model.Baslik.DersKodu} {Model.Baslik.TurAdi} · Sonuçlar";
+}
+@if (Model.Yazabilir)
+{
+    <partial name="_SinavBasligi" model="Model.Baslik" />
+}
+else
+{
+    <div class="sayfa-baslik">
+        <div>
+            <partial name="_Yol" model="@(new (string, string?)[] { ("Dersler", Url.Action("Index", "Pano")), (Model.Baslik.DersKodu + " " + Model.Baslik.DersAdi, Url.Action("Detay", "Ders", new { id = Model.Baslik.AcilisId })), (Model.Baslik.TurAdi + " sonuçları", null) })" />
+            <h1 class="h4 mb-1">@Model.Baslik.TurAdi sınavı sonuçları <span class="rozet-salt-okunur align-middle">Salt okunur</span></h1>
+            <p class="text-body-secondary mb-0">@Model.Baslik.DersKodu @Model.Baslik.DersAdi</p>
+        </div>
+    </div>
+}
+
+<partial name="_PuanOzeti" model="Model" />
+
+<a asp-controller="Analiz" asp-action="Sinav" asp-route-id="@Model.Baslik.SinavId" class="bilgi-seridi mb-4">
+    <i class="bi bi-bar-chart-line"></i>
+    <span><strong>Ayrıntılı analiz:</strong> puan dağılımı, soru güçlüğü ve ayırt ediciliği, öğrenme çıktısı başarısı</span>
+    <i class="bi bi-chevron-right ms-auto"></i>
+</a>
+
+<section class="kart mb-4">
+    <div class="kart-baslik d-flex align-items-center gap-2">
+        <span class="me-auto">Öğrenci puanları</span>
+        @if (Model.Yazabilir)
+        {
+            <a asp-action="ObisDosyasi" asp-route-id="@Model.Baslik.SinavId" class="btn btn-sm btn-outline-primary text-nowrap"
+               title="OBİS'e yüklenecek dosya: OGRENCINO, ADSOYAD, SINAVNOTU (tam sayı; girmeyenlerde boş)">
+                <i class="bi bi-file-earmark-excel me-1"></i>OBİS not dosyası
+            </a>
+        }
+        <input type="search" class="form-control form-control-sm" style="max-width: 260px" placeholder="Ara" aria-label="Öğrenci ara" data-liste-filtre="#ozet-tablosu" />
+    </div>
+    <div class="table-responsive tablo-kaydirma">
+        <table class="table tablo align-middle mb-0" id="ozet-tablosu">
+            <thead>
+                <tr>
+                    <th>Numara</th><th>Ad soyad</th>
+                    @if (Model.CoktanSecmeli) { <th>Kit.</th><th class="text-center">D / Y / B</th> }
+                    <th class="text-end">Puan</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var s in Model.Satirlar)
+            {
+                <tr class="@(s.Girmedi ? "pasif-satir" : "")">
+                    <td class="font-monospace">@s.Numara</td>
+                    <td>@s.AdSoyad</td>
+                    @if (Model.CoktanSecmeli) { <td>@(s.Kitapcik ?? "—")</td> }
+                    @if (s.Girmedi)
+                    {
+                        <td colspan="@(Model.CoktanSecmeli ? 2 : 1)"><span class="badge text-bg-secondary">Sınava girmedi</span></td>
+                    }
+                    else
+                    {
+                        @if (Model.CoktanSecmeli)
+                        {
+                            <td class="text-center small"><span class="text-success">@s.Dogru</span> / <span class="text-danger">@s.Yanlis</span> / @s.Bos</td>
+                        }
+                        <td class="text-end fw-semibold">
+                            @s.Puan.ToString("0.##")
+                            @if (s.Duzeltilmis != null) { <i class="bi bi-pencil-fill text-warning-emphasis ms-1 small" title="Elle düzeltildi (hesaplanan: @s.Hesaplanan.ToString("0.##"))"></i> }
+                        </td>
+                    }
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@if (Model.Degisiklikler.Count > 0)
+{
+    <section class="kart mb-4">
+        <div class="kart-baslik d-flex align-items-center gap-2">
+            <i class="bi bi-clock-history text-body-secondary"></i>
+            <span class="me-auto">Not değişiklikleri</span>
+            <span class="small text-body-secondary fw-normal">@Model.Degisiklikler.Count kayıt</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table tablo align-middle mb-0 small">
+                <thead><tr><th>Tarih</th><th>Öğrenci</th><th class="text-end">Eski</th><th class="text-end">Yeni</th><th>Ne değişti</th><th>Gerekçe</th><th>Yapan</th></tr></thead>
+                <tbody>
+                @foreach (var d in Model.Degisiklikler)
+                {
+                    <tr>
+                        <td class="text-nowrap">@d.Tarih.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td><span class="font-monospace">@d.Numara</span> @d.AdSoyad</td>
+                        <td class="text-end">@(d.Eski?.ToString("0.##") ?? "—")</td>
+                        <td class="text-end fw-semibold">@(d.Yeni?.ToString("0.##") ?? "—")</td>
+                        <td>@d.Ayrinti</td>
+                        <td>@d.Gerekce</td>
+                        <td class="text-nowrap">@d.Yapan</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@if (Model.Yazabilir)
+{
+    <form asp-action="Sil" asp-route-id="@Model.Baslik.SinavId" method="post" class="text-end"
+          onsubmit="return confirm('Bu sınavın tüm verileri (anahtar, eşleştirme, puanlar) silinecek. Emin misiniz?')">
+        <button class="btn btn-sm btn-link text-danger"><i class="bi bi-trash me-1"></i>Sınavı sil</button>
+    </form>
+}

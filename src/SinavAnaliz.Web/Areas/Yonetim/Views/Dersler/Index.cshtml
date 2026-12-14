@@ -1,0 +1,58 @@
+@model DersKataloguVM
+@{
+    ViewData["Title"] = "Ders kataloğu";
+}
+<div class="sayfa-baslik">
+    <div>
+        <h1 class="h4 mb-1">Ders kataloğu</h1>
+        <p class="text-body-secondary mb-0">Bölümünüzün dersleri. Dersleri Bologna'dan aktarın; Bologna'da olmayan ders için elle ekleyebilirsiniz.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Yeni" class="btn btn-outline-secondary"><i class="bi bi-plus me-1"></i>Elle ders ekle</a>
+        <a asp-action="Bologna" class="btn btn-primary"><i class="bi bi-cloud-download me-1"></i>Bologna'dan aktar</a>
+    </div>
+</div>
+
+<form method="get" class="filtre-cubugu mb-3">
+    <input name="arama" value="@Model.Arama" class="form-control" placeholder="Kod veya ad ara" aria-label="Ara" />
+    <button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrele</button>
+</form>
+
+<div class="kart">
+    @if (Model.Dersler.Count == 0)
+    {
+        <p class="text-body-secondary p-4 mb-0">Ders yok.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tablo align-middle mb-0">
+                <thead><tr><th>Kod</th><th>Ders adı</th><th>Yarıyıl</th><th>Tür</th><th class="text-end">AKTS</th><th>Kaynak</th><th class="text-end">Açıldığı dönem</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var d in Model.Dersler)
+                {
+                    <tr>
+                        <td><span class="ders-kodu">@d.Kod</span></td>
+                        <td class="fw-medium">@d.Ad</td>
+                        <td class="text-nowrap">@(d.Sinif != null ? $"{d.Sinif}. sınıf " : "")@(d.Yariyil == Yariyil.Guz ? "güz" : d.Yariyil == Yariyil.Bahar ? "bahar" : "")</td>
+                        <td>@(d.Zorunlu == true ? "Zorunlu" : d.Zorunlu == false ? "Seçmeli" : "—")</td>
+                        <td class="text-end">@(d.Akts?.ToString() ?? "—")</td>
+                        <td>@if (d.Bologna) { <span class="badge text-bg-light border">Bologna</span> } else { <span class="small text-body-secondary">Elle</span> }</td>
+                        <td class="text-end">@d.AcilisSayisi</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Duzenle" asp-route-id="@d.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                            @if (d.AcilisSayisi == 0)
+                            {
+                                <form asp-action="Sil" method="post" class="d-inline" onsubmit="return confirm('@d.Kod silinsin mi?')">
+                                    <input type="hidden" name="id" value="@d.Id" />
+                                    <button class="btn btn-sm btn-link text-danger">Sil</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

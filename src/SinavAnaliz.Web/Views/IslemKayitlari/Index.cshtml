@@ -1,0 +1,92 @@
+@model List<SinavAnaliz.Services.Yetki.IslemKaydiSatiri>
+@{
+    ViewData["Title"] = "İşlem kayıtları";
+    var f = (SinavAnaliz.Services.Yetki.IslemKaydiFiltresi)ViewBag.Filtre;
+    var turler = (List<string>)ViewBag.Turler;
+    var kapsam = User.IsInRole(Roller.Dekan) ? "fakültenizdeki kullanıcıların ve derslerin"
+        : User.IsInRole(Roller.BolumBaskani) ? "bölümünüzdeki kullanıcıların ve derslerin"
+        : User.IsInRole(Roller.OgretimElemani) ? "sizin ve derslerinize atadığınız yardımcıların"
+        : "ders dışı (hesap, kurum ve ayar)";
+}
+<div class="sayfa-baslik">
+    <div>
+        <h1 class="h4 mb-1">İşlem kayıtları</h1>
+        <p class="text-body-secondary mb-0">Yetkinize göre @kapsam işlemleri. Her kayıt işlemi yapan kişinin kendi kimliğiyle tutulur.</p>
+    </div>
+    <a asp-action="Indir" asp-route-baslangic="@f.Baslangic?.ToString("yyyy-MM-dd")" asp-route-bitis="@f.Bitis?.ToString("yyyy-MM-dd")"
+       asp-route-kullanici="@f.Kullanici" asp-route-islem="@f.Islem" asp-route-ders="@f.Ders" class="btn btn-outline-primary">
+        <i class="bi bi-file-earmark-excel me-1"></i>Excel olarak indir
+    </a>
+</div>
+
+<form method="get" class="filtre-cubugu mb-3 flex-wrap">
+    <input type="date" name="baslangic" value="@f.Baslangic?.ToString("yyyy-MM-dd")" class="form-control" aria-label="Başlangıç tarihi" title="Başlangıç" />
+    <input type="date" name="bitis" value="@f.Bitis?.ToString("yyyy-MM-dd")" class="form-control" aria-label="Bitiş tarihi" title="Bitiş" />
+    <input name="kullanici" value="@f.Kullanici" class="form-control" placeholder="Kullanıcı" aria-label="Kullanıcı" />
+    <input name="ders" value="@f.Ders" class="form-control" placeholder="Ders kodu veya adı" aria-label="Ders" />
+    <select name="islem" class="form-select" aria-label="İşlem türü">
+        <option value="">Tüm işlemler</option>
+        @foreach (var t in turler) { <option value="@t" selected="@(f.Islem == t)">@t</option> }
+    </select>
+    <button class="btn btn-outline-primary"><i class="bi bi-funnel"></i> Filtrele</button>
+    <a asp-action="Index" class="btn btn-link">Temizle</a>
+</form>
+
+<div class="kart">
+    @if (Model.Count == 0)
+    {
+        <p class="text-body-secondary p-4 mb-0">Kayıt yok.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tablo align-middle mb-0 small kayit-tablosu">
+                <thead><tr><th>Tarih</th><th>Kullanıcı</th><th>İşlem</th><th>Ders</th><th>Ayrıntı</th><th title="İşlemle değişen değerin önceki ve yeni hâli">Değişiklik</th></tr></thead>
+                <tbody>
+                @foreach (var x in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap">@x.Tarih.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td><span class="text-nowrap">@(x.Kullanici ?? "—")</span>@if (x.Bolum != null) { <div class="text-body-secondary text-nowrap">@x.Bolum</div> }</td>
+                        <td class="fw-medium">@x.Islem</td>
+                        <td class="text-nowrap">@(x.Ders ?? "—")</td>
+                        <td>@x.Detay</td>
+                        <td>
+                            @if (x.Eski != null || x.Yeni != null)
+                            {
+                                // Değerin önceki ve yeni hâli etiketle gösterilir; önceki yoksa ilk kez girilmiştir, yeni yoksa silinmiştir.
+                                var degerler = new List<(string Etiket, string Metin, string Sinif)>();
+                                if (x.Eski != null) { degerler.Add((x.Yeni != null ? "Önceki" : "Silinen", x.Eski, "eski")); }
+                                if (x.Yeni != null) { degerler.Add((x.Eski != null ? "Yeni" : "Girilen", x.Yeni, "yeni")); }
+                                @* Uzun metinler (ör. genel değerlendirme) tabloyu uzatmasın: açılır kutuda gösterilir. *@
+                                @if ((x.Eski?.Length ?? 0) + (x.Yeni?.Length ?? 0) > 120)
+                                {
+                                    <details class="kayit-degeri">
+                                        <summary>@(x.Eski != null && x.Yeni != null ? "Önceki ve yeni metni göster" : x.Yeni != null ? "Girilen metni göster" : "Silinen metni göster")</summary>
+                                        @foreach (var (etiket, metin, sinif) in degerler)
+                                        {
+                                            <div class="kayit-etiket mt-2">@etiket</div>
+                                            <div class="kayit-metin @sinif">@metin</div>
+                                        }
+                                    </details>
+                                }
+                                else
+                                {
+                                    @foreach (var (etiket, metin, sinif) in degerler)
+                                    {
+                                        <div><span class="kayit-etiket me-1">@etiket:</span><span class="kayit-metin @sinif">@metin</span></div>
+                                    }
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.Count == 500)
+        {
+            <p class="small text-body-secondary px-4 py-2 mb-0 border-top">En yeni 500 kayıt gösteriliyor; daha eskileri için tarih süzün ya da Excel'i indirin.</p>
+        }
+    }
+</div>

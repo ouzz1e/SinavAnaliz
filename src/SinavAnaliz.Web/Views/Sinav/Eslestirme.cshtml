@@ -1,0 +1,114 @@
+@model EslestirmeAdimiVM
+@{
+    ViewData["Title"] = $"{Model.Baslik.DersKodu} {Model.Baslik.TurAdi} · Eşleştirme";
+    var s = Model.Sonuc;
+    var kontrol = s.Satirlar.Where(x => x.Tur != EslesmeTuru.Kesin || Model.KitapcikGecersiz(x.Satir.Kitapcik)).ToList();
+    var kesinler = s.Satirlar.Except(kontrol).ToList();
+    var sira = 0;
+
+    // Önceden kaydedilmiş seçim varsa o, yoksa eşleştiricinin önerisi seçili gelir.
+    int? Secili(EslesmeSatiri x) =>
+        Model.KayitliSecimler.TryGetValue(x.Satir.SatirNo, out var kayitli) ? kayitli : x.Ogrenci?.OgrenciId;
+}
+<partial name="_SinavBasligi" model="Model.Baslik" />
+
+<div class="sayac-izgara dolu mb-4">
+    <div class="kart sayac simgeli"><span class="sayac-simge yesil" aria-hidden="true"><i class="bi bi-check2-all"></i></span><span><span class="sayac-deger">@s.Kesin</span><span class="sayac-etiket">Numarası birebir eşleşen</span></span></div>
+    <div class="kart sayac simgeli"><span class="sayac-simge altin" aria-hidden="true"><i class="bi bi-question-lg"></i></span><span><span class="sayac-deger">@s.Oneri</span><span class="sayac-etiket">Önerilen (kontrol edin)</span></span></div>
+    <div class="kart sayac simgeli"><span class="sayac-simge kirmizi" aria-hidden="true"><i class="bi bi-x-lg"></i></span><span><span class="sayac-deger">@s.Eslesmeyen</span><span class="sayac-etiket">Listede karşılığı yok</span></span></div>
+    <div class="kart sayac simgeli"><span class="sayac-simge" aria-hidden="true"><i class="bi bi-person-dash"></i></span><span><span class="sayac-deger">@s.OptigiOlmayanlar.Count</span><span class="sayac-etiket">Optikte yok (girmedi)</span></span></div>
+</div>
+
+<form asp-action="Eslestirme" asp-route-id="@Model.Baslik.SinavId" method="post">
+    @if (kontrol.Count > 0)
+    {
+        <section class="kart mb-4">
+            <div class="kart-baslik">Kontrol gereken satırlar</div>
+            <div class="table-responsive">
+                <table class="table tablo align-middle mb-0">
+                    <thead><tr><th>Optik satırı</th><th style="min-width: 170px">Durum</th><th style="min-width: 280px">Sınıf listesindeki öğrenci</th><th>Kitapçık</th></tr></thead>
+                    <tbody>
+                    @foreach (var x in kontrol)
+                    {
+                        var i = sira++;
+                        var secili = Secili(x);
+                        <tr>
+                            <td>
+                                <div class="font-monospace">@x.Satir.Numara</div>
+                                <div class="small text-body-secondary">@x.Satir.SatirNo. satır · @x.Satir.AdSoyad</div>
+                                <input type="hidden" name="secim[@i].SatirNo" value="@x.Satir.SatirNo" />
+                            </td>
+                            <td>
+                                @if (x.Tur == EslesmeTuru.Oneri) { <span class="badge text-bg-warning">Öneri</span> }
+                                else if (x.Tur == EslesmeTuru.Eslesmedi) { <span class="badge text-bg-danger">Eşleşmedi</span> }
+                                else { <span class="badge text-bg-success">Eşleşti</span> }
+                                <div class="small text-body-secondary mt-1">@(x.Gerekce ?? (Model.KitapcikGecersiz(x.Satir.Kitapcik) ? "Kitapçık türü okunamadı" : ""))</div>
+                            </td>
+                            <td>
+                                <select name="secim[@i].OgrenciId" class="form-select form-select-sm" aria-label="@x.Satir.SatirNo. satırın öğrencisi">
+                                    <option value="">— Yok say (listede değil) —</option>
+                                    @foreach (var o in Model.Liste)
+                                    {
+                                        <option value="@o.OgrenciId" selected="@(o.OgrenciId == secili)">@o.Numara · @o.AdSoyad</option>
+                                    }
+                                </select>
+                            </td>
+                            <td>
+                                @if (Model.Kitapciklar.Count > 1)
+                                {
+                                    <select name="secim[@i].Kitapcik" class="form-select form-select-sm" aria-label="Kitapçık" style="width: auto">
+                                        @foreach (var k in Model.Kitapciklar)
+                                        {
+                                            <option value="@k" selected="@(k == x.Satir.Kitapcik)">@k</option>
+                                        }
+                                        @if (Model.KitapcikGecersiz(x.Satir.Kitapcik)) { <option value="" selected>Seçin</option> }
+                                    </select>
+                                }
+                                else
+                                {
+                                    @Model.Kitapciklar.FirstOrDefault()
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    @if (s.OptigiOlmayanlar.Count > 0)
+    {
+        <section class="kart mb-4">
+            <div class="kart-baslik">Optik dosyasında olmayan öğrenciler <span class="fw-normal text-body-secondary small">— sınava girmedi sayılacak (yukarıda bir satırla eşleştirmediyseniz)</span></div>
+            <ul class="liste">
+                @foreach (var o in s.OptigiOlmayanlar)
+                {
+                    <li><span class="font-monospace me-3">@o.Numara</span>@o.AdSoyad</li>
+                }
+            </ul>
+        </section>
+    }
+
+    <details class="kart mb-4">
+        <summary class="kart-baslik acilir-baslik">Numarası birebir eşleşen @kesinler.Count öğrenci <span class="small fw-normal text-body-secondary">— listeyi görmek için tıklayın</span></summary>
+        <ul class="liste">
+            @foreach (var x in kesinler)
+            {
+                var i = sira++;
+                <li>
+                    <span class="font-monospace me-3">@x.Ogrenci!.Numara</span><span class="me-auto">@x.Ogrenci.AdSoyad</span>
+                    <span class="small text-body-secondary">Kitapçık @(x.Satir.Kitapcik ?? Model.Kitapciklar.FirstOrDefault())</span>
+                    <input type="hidden" name="secim[@i].SatirNo" value="@x.Satir.SatirNo" />
+                    <input type="hidden" name="secim[@i].OgrenciId" value="@x.Ogrenci.OgrenciId" />
+                    <input type="hidden" name="secim[@i].Kitapcik" value="@x.Satir.Kitapcik" />
+                </li>
+            }
+        </ul>
+    </details>
+
+    <div class="d-flex justify-content-end gap-2">
+        <a asp-action="Anahtar" asp-route-id="@Model.Baslik.SinavId" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Geri</a>
+        <button class="btn btn-primary">Eşleştir ve puanla <i class="bi bi-arrow-right ms-1"></i></button>
+    </div>
+</form>

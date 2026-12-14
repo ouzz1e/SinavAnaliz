@@ -1,0 +1,113 @@
+@model BolognaDersAktarimVM
+@using SinavAnaliz.Services.Bologna
+@{
+    ViewData["Title"] = "Bologna'dan ders aktar";
+    bool Gorunur(BolognaDersSatiri s) => Model.Yariyil switch
+    {
+        "guz" => s.Plan.Bahar != true,
+        "bahar" => s.Plan.Bahar != false,
+        _ => true
+    };
+    var gorunenler = Model.Satirlar.Where(Gorunur).ToList();
+    int Say(AktarimDurumu d) => gorunenler.Count(s => s.Durum == d);
+}
+<div class="sayfa-baslik">
+    <div>
+        <a asp-action="Index" class="geri-baglanti"><i class="bi bi-arrow-left"></i> Ders kataloğu</a>
+        <h1 class="h4 mb-1">Bologna'dan ders aktar</h1>
+        <p class="text-body-secondary mb-0">@Model.BolumAdi · Bologna ders planı. Seçtiğiniz dersler kataloğa eklenir ya da güncellenir; isterseniz @Model.Donem.Ad döneminde açılır.</p>
+    </div>
+</div>
+
+@if (Model.Hata != null)
+{
+    <div class="bos-durum">
+        <i class="bi bi-cloud-slash"></i>
+        <p class="mb-2">@Model.Hata</p>
+        <p class="small text-body-secondary mb-0">Bologna'ya ulaşılamazken dersleri katalog ekranından elle ekleyebilirsiniz.</p>
+    </div>
+    return;
+}
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <div class="btn-group btn-group-sm" role="group" aria-label="Yarıyıl">
+        @foreach (var (k, ad) in new[] { ("guz", "Güz dersleri"), ("bahar", "Bahar dersleri"), ("hepsi", "Hepsi") })
+        {
+            <a asp-action="Bologna" asp-route-yariyil="@k" class="btn @(Model.Yariyil == k ? "btn-primary" : "btn-outline-primary")">@ad</a>
+        }
+    </div>
+    <span class="small text-body-secondary ms-auto">
+        @gorunenler.Count ders · <span class="text-success-emphasis">@Say(AktarimDurumu.Yeni) yeni</span> ·
+        <span class="text-warning-emphasis">@Say(AktarimDurumu.Degisti) değişmiş</span> · @Say(AktarimDurumu.Guncel) güncel
+    </span>
+</div>
+
+<form asp-action="BolognaDersleriAktar" method="post">
+    <div class="kart mb-3">
+        <div class="table-responsive">
+            <table class="table tablo align-middle mb-0">
+                <thead>
+                <tr>
+                    <th style="width:2rem"><input type="checkbox" class="form-check-input" id="hepsini-sec" aria-label="Hepsini seç" /></th>
+                    <th>Kod</th><th>Ders adı</th><th>Yarıyıl</th><th>Tür</th><th class="text-end">AKTS</th>
+                    <th>Bologna koordinatörü</th><th>Durum</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var s in gorunenler)
+                {
+                    var p = s.Plan;
+                    <tr>
+                        <td><input type="checkbox" name="kodlar" value="@p.Kod" class="form-check-input ders-secim" aria-label="@p.Kod seç"
+                                   checked="@(s.Durum == AktarimDurumu.Degisti || (!s.AcilisVar && p.Zorunlu))" /></td>
+                        <td><span class="ders-kodu">@p.Kod</span></td>
+                        <td class="fw-medium">@BolognaDersAktarimServisi.BuyukHarfDuzelt(p.Ad)</td>
+                        <td class="text-nowrap">@(p.Sinif != null ? $"{p.Sinif}. sınıf " : "")@(p.Bahar == true ? "bahar" : p.Bahar == false ? "güz" : "")</td>
+                        <td>@(p.Zorunlu ? "Zorunlu" : "Seçmeli")</td>
+                        <td class="text-end">@(p.Akts?.ToString() ?? "—")</td>
+                        <td class="small">
+                            @(p.Koordinator ?? "—")
+                            @if (s.EgitmenAdi != null)
+                            {
+                                <div class="text-success-emphasis" title="Sistemde bu adla kayıtlı öğretim elemanı; ders açılırken sorumlu olarak atanır"><i class="bi bi-person-check"></i> @s.EgitmenAdi</div>
+                            }
+                            else if (p.Koordinator != null)
+                            {
+                                <div class="text-body-secondary">Sistemde eşleşen hesap yok; öğretim elemanını siz atayın</div>
+                            }
+                        </td>
+                        <td class="small">
+                            @switch (s.Durum)
+                            {
+                                case AktarimDurumu.Yeni: <span class="badge text-bg-success">Yeni</span> break;
+                                case AktarimDurumu.Degisti:
+                                    <span class="badge text-bg-warning">Bologna'da değişmiş</span>
+                                    <div class="text-body-secondary mt-1">@string.Join(" · ", s.Degisenler)</div>
+                                    break;
+                                default: <span class="badge text-bg-light border">Katalogda güncel</span> break;
+                            }
+                            @if (s.AcilisVar) { <div class="text-body-secondary mt-1"><i class="bi bi-check2"></i> @Model.Donem.Ad döneminde açık</div> }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="kart p-3 d-flex flex-wrap align-items-center gap-3">
+        <label class="form-check mb-0">
+            <input type="checkbox" name="donemdeAc" value="true" class="form-check-input" checked />
+            <span class="form-check-label">Seçilen dersleri <strong>@Model.Donem.Ad</strong> döneminde de aç</span>
+            <span class="d-block small text-body-secondary">Koordinatörü sistemde kayıtlı olan derse o kişi sorumlu atanır, öğrenme çıktıları Bologna'dan getirilir. Diğerlerinin öğretim elemanını "Dönemlik dersler"den atarsınız.</span>
+        </label>
+        <button class="btn btn-primary ms-auto"><i class="bi bi-cloud-download me-1"></i>Seçilenleri aktar</button>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    document.getElementById('hepsini-sec')?.addEventListener('change', e =>
+        document.querySelectorAll('.ders-secim').forEach(c => c.checked = e.target.checked));
+</script>
+}

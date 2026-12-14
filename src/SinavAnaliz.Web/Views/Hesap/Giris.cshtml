@@ -1,0 +1,44 @@
+@model GirisVM
+@{
+    ViewData["Title"] = "Giriş";
+    Layout = "_HesapLayout";
+}
+<h2 class="h5 mb-4">Giriş yap</h2>
+
+<form asp-action="Giris" method="post" novalidate>
+    <input type="hidden" asp-for="DonusAdresi" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+    <div class="mb-3">
+        <label asp-for="Eposta" class="form-label"></label>
+        <input asp-for="Eposta" class="form-control" autocomplete="username" autofocus placeholder="ad.soyad@selcuk.edu.tr" />
+        <span asp-validation-for="Eposta" class="invalid-feedback d-block"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Sifre" class="form-label"></label>
+        <input asp-for="Sifre" class="form-control" autocomplete="current-password" />
+        <span asp-validation-for="Sifre" class="invalid-feedback d-block"></span>
+    </div>
+
+    @* "Şifremi unuttum" şifre kutusundan sonra gelir: e-posta → şifre → beni hatırla sırasıyla Tab ile ilerlenir. *@
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="form-check mb-0">
+            <input asp-for="BeniHatirla" class="form-check-input" />
+            <label asp-for="BeniHatirla" class="form-check-label"></label>
+        </div>
+        <a asp-action="SifremiUnuttum" class="small">Şifremi unuttum</a>
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100">Giriş yap</button>
+</form>
+
+<div class="text-center mt-3 small">
+    <a asp-action="SifreBelirle">Onaylanmış talep koduyla şifre belirle</a>
+</div>
+
+<a asp-controller="Tanitim" asp-action="Index" class="btn btn-outline-primary w-100 mt-4">
+    <i class="bi bi-signpost-split me-1"></i>Sistemi tanıyın: hızlı tur
+</a>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,57 @@
+@model List<GelenRaporVM>
+@{
+    ViewData["Title"] = "Gelen raporlar";
+    var secili = (RaporDurumu?)ViewBag.Durum;
+}
+<div class="sayfa-baslik">
+    <div>
+        <h1 class="h4 mb-1">Gelen raporlar</h1>
+        <p class="text-body-secondary mb-0">Bölümünüzdeki öğretim elemanlarının bölüm başkanlığına gönderdiği sınav raporları. Taslak raporlar burada görünmez.</p>
+    </div>
+</div>
+
+<div class="btn-group btn-group-sm mb-3" role="group" aria-label="Durum">
+    <a asp-action="Gelenler" class="btn @(secili == null ? "btn-primary" : "btn-outline-primary")">Hepsi</a>
+    @foreach (var d in new[] { RaporDurumu.Gonderildi, RaporDurumu.RevizyonIstendi, RaporDurumu.Incelendi })
+    {
+        <a asp-action="Gelenler" asp-route-durum="@d" class="btn @(secili == d ? "btn-primary" : "btn-outline-primary")">@d.GetDisplayName()</a>
+    }
+</div>
+
+<div class="kart">
+    @if (Model.Count == 0)
+    {
+        <div class="bos-durum m-4">
+            <i class="bi bi-inbox"></i>
+            <p class="mb-0">@(secili == null ? "Henüz gönderilmiş sınav raporu yok. Öğretim elemanları analiz sayfasından \"Bölüm Başkanlığına Gönder\" dediğinde raporlar burada listelenir." : "Bu durumda rapor yok.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table tablo align-middle mb-0">
+                <thead><tr><th>Ders</th><th>Dönem</th><th>Sınav</th><th>Gönderen</th><th>Gönderim</th><th>Durum</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td><span class="ders-kodu">@r.Kod</span> <span class="fw-medium">@r.Ad</span></td>
+                        <td class="text-nowrap">@r.Donem</td>
+                        <td>@r.Tur.GetDisplayName()</td>
+                        <td>@r.Gonderen</td>
+                        <td class="text-nowrap small">@r.GonderimTarihi?.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>
+                            <span class="badge @(r.Durum switch { RaporDurumu.Gonderildi => "text-bg-primary", RaporDurumu.Incelendi => "text-bg-success", _ => "text-bg-warning" })">@r.Durum.GetDisplayName()</span>
+                            @if (r.Not != null) { <div class="small text-body-secondary mt-1">@r.Not</div> }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-controller="Analiz" asp-action="Sinav" asp-route-id="@r.SinavId" asp-fragment="rapor" class="btn btn-sm btn-outline-primary">İncele</a>
+                            <a asp-action="Yazdir" asp-route-id="@r.SinavId" target="_blank" class="btn btn-sm btn-link">Rapor</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

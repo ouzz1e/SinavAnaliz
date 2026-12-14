@@ -1,0 +1,87 @@
+@model NotKurallariVM
+@{
+    ViewData["Title"] = "Not ve değerlendirme kuralları";
+}
+<div class="sayfa-baslik">
+    <div>
+        <h1 class="h4 mb-1">Not ve değerlendirme kuralları</h1>
+        <p class="text-body-secondary mb-0">
+            Fakülte genelinde geçerli merkezi kurallar. Kaydettiğinizde açık dönemdeki, kesinleşmemiş bütün derslerin dönem sonu notları bu kurallarla hesaplanır.
+            Kesinleşmiş dersler ve kapatılmış dönemler, o anda geçerli olan kurallarla sabitlenmiştir; bu değişiklikten etkilenmez.
+            @if (Model.GuncellemeTarihi is { } t) { <span>Son değişiklik: @t.ToString("dd.MM.yyyy HH:mm").</span> }
+        </p>
+    </div>
+</div>
+
+<form asp-action="Index" method="post">
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <section class="kart p-4 h-100">
+                <h2 class="h6 mb-3">Dönem sonu başarı notu</h2>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label" for="vize">Yarıyıl içi (ara sınav grubu) katkısı</label>
+                        <div class="input-group"><span class="input-group-text">%</span><input id="vize" name="VizeYuzdesi" value="@Model.VizeYuzdesi" type="number" min="0" max="100" class="form-control" /></div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="final">Yarıyıl sonu (final / bütünleme grubu) katkısı</label>
+                        <div class="input-group"><span class="input-group-text">%</span><input id="final" name="FinalYuzdesi" value="@Model.FinalYuzdesi" type="number" min="0" max="100" class="form-control" /></div>
+                    </div>
+                </div>
+                <p class="small text-body-secondary mt-2 mb-0">
+                    Toplam %100 olmalı. Proje, ödev ve kısa sınav gibi bileşenleri öğretim elemanı bu grupların <em>içinde</em> ağırlıklandırır;
+                    grupların dönem sonu notuna katkısı burada belirlenen oranda kalır.
+                </p>
+            </section>
+        </div>
+        <div class="col-lg-6">
+            <section class="kart p-4 h-100">
+                <h2 class="h6 mb-3">Genel değerlendirme kuralları</h2>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label" for="esik">Öğrenme çıktısı "sağlandı" eşiği</label>
+                        <div class="input-group"><span class="input-group-text">%</span><input id="esik" name="CiktiBasariEsigi" value="@Model.CiktiBasariEsigi" type="number" min="1" max="100" class="form-control" /></div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label" for="bonus">En fazla bonus puanı</label>
+                        <div class="input-group"><input id="bonus" name="EnFazlaBonus" value="@Model.EnFazlaBonus" type="number" min="0" max="30" class="form-control" /><span class="input-group-text">puan</span></div>
+                    </div>
+                </div>
+                <p class="small text-body-secondary mt-2 mb-0">
+                    Bonus, başarı notuna ayrı bir ek puan olarak eklenir; öğretim elemanı bu sınırı aşamaz ve not 100'ü geçemez.
+                </p>
+            </section>
+        </div>
+    </div>
+
+    <section class="kart mb-4">
+        <div class="kart-baslik">Harf notu aralıkları</div>
+        <div class="table-responsive">
+            <table class="table tablo align-middle mb-0">
+                <thead><tr><th>Harf</th><th style="width:12rem">Alt sınır (başarı notu ≥)</th><th style="width:10rem">Katsayı</th><th>Üst sınır</th></tr></thead>
+                <tbody>
+                @for (var i = 0; i < Model.Araliklar.Count; i++)
+                {
+                    var a = Model.Araliklar[i];
+                    <tr>
+                        <td class="fw-semibold">
+                            @a.Harf
+                            <input type="hidden" name="Araliklar[@i].Id" value="@a.Id" />
+                            <input type="hidden" name="Araliklar[@i].Harf" value="@a.Harf" />
+                        </td>
+                        <td><input name="Araliklar[@i].AltSinir" value="@a.AltSinir" type="number" min="0" max="100" class="form-control form-control-sm" aria-label="@a.Harf alt sınır" /></td>
+                        <td><input name="Araliklar[@i].Katsayi" value="@a.Katsayi.ToString("0.00")" inputmode="decimal" class="form-control form-control-sm" aria-label="@a.Harf katsayı" /></td>
+                        <td class="small text-body-secondary">@(i == 0 ? "100" : $"bir üstteki alt sınırın 1 eksiği ({Model.Araliklar[i - 1].AltSinir - 1})")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="d-flex justify-content-end">
+        <button class="btn btn-primary" onclick="return confirm('Kurallar açık dönemdeki bütün kesinleşmemiş derslere uygulanacak; kesinleşmiş dersler ve kapalı dönemler değişmez. Kaydedilsin mi?')">
+            <i class="bi bi-check2 me-1"></i>Kaydet ve bütün derslere uygula
+        </button>
+    </div>
+</form>

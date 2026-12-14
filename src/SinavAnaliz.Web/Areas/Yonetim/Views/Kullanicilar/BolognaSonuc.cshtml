@@ -1,0 +1,39 @@
+@model List<TopluHesapSatiri>
+@{
+    ViewData["Title"] = "Açılan hesaplar";
+    var acilan = Model.Count(s => s.GeciciSifre != null);
+}
+<div class="sayfa-baslik">
+    <div>
+        <h1 class="h4 mb-1"><i class="bi bi-check-circle text-success me-2"></i>@acilan hesap açıldı</h1>
+        <p class="text-body-secondary mb-0">@(Model.Count - acilan > 0 ? $"{Model.Count - acilan} kişide sorun çıktı; aşağıda nedenleri yazıyor." : "Bütün seçilen kişilerin hesabı açıldı.")</p>
+    </div>
+    <button type="button" class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Yazdır</button>
+</div>
+
+<div class="alert alert-warning small">
+    <i class="bi bi-exclamation-triangle me-1"></i>
+    Geçici şifreler <strong>bir daha gösterilmeyecek</strong>. Her kişiye güvenli bir yolla iletin; ilk girişte kendi şifresini belirlemesi istenecek. Şifreler @SinavAnaliz.Services.Yonetim.KullaniciYonetimServisi.GeciciSifreSuresi.Days gün geçerlidir.
+</div>
+
+<div class="kart mb-4">
+    <div class="table-responsive">
+        <table class="table tablo align-middle mb-0">
+            <thead><tr><th>Ad soyad</th><th>E-posta</th><th>Geçici şifre</th></tr></thead>
+            <tbody>
+            @foreach (var s in Model)
+            {
+                <tr>
+                    <td>@s.AdSoyad</td>
+                    <td class="font-monospace">@s.Eposta</td>
+                    <td>
+                        @if (s.GeciciSifre != null) { <span class="font-monospace fw-semibold">@s.GeciciSifre</span> }
+                        else { <span class="durum durum-kritik"><i class="bi bi-x-circle-fill"></i> @s.Hata</span> }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+<a asp-action="Index" class="btn btn-primary">Kullanıcılara dön</a>

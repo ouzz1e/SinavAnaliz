@@ -1,0 +1,104 @@
+@model BolognaHesapVM
+@{
+    ViewData["Title"] = "Bologna'dan toplu hesap";
+    var acilacak = Model.Adaylar?.Where(a => a.MevcutEposta == null).ToList() ?? [];
+    var mevcut = Model.Adaylar?.Where(a => a.MevcutEposta != null).ToList() ?? [];
+}
+<div class="sayfa-baslik">
+    <div>
+        <a asp-action="Index" class="geri-baglanti"><i class="bi bi-arrow-left"></i> Kullanıcılar</a>
+        <h1 class="h4 mb-1">Bologna'dan toplu hesap</h1>
+        <p class="text-body-secondary mb-0">Bölümün Bologna ders planındaki ders koordinatörleri listelenir. Sistemde hesabı olanlar ayrılır; yalnızca hesabı olmayanlara öğretim elemanı hesabı açılır.</p>
+    </div>
+</div>
+
+@if (Model.BolumSecilebilir)
+{
+    <form method="get" class="kart p-3 mb-4 d-flex flex-wrap align-items-center gap-2">
+        <label for="bolum" class="fw-semibold small me-1">Bölüm</label>
+        <select id="bolum" name="bolumId" class="form-select" style="max-width: 420px" asp-items="Model.Bolumler" required>
+            <option value="">Bölüm seçin</option>
+        </select>
+        <button class="btn btn-primary"><i class="bi bi-cloud-download me-1"></i>Bologna'dan getir</button>
+    </form>
+}
+
+@if (Model.Hata != null)
+{
+    <div class="alert alert-danger">@Model.Hata</div>
+}
+else if (Model.Adaylar != null)
+{
+    <form asp-action="BolognaOlustur" method="post"
+          onsubmit="const n = this.querySelectorAll('[data-sec]:checked').length; return n > 0 && confirm(n + ' kişiye öğretim elemanı hesabı açılacak. Devam edilsin mi?')">
+        <input type="hidden" name="bolumId" value="@Model.BolumId" />
+        <section class="kart mb-4">
+            <div class="kart-baslik d-flex flex-wrap align-items-center gap-2">
+                <i class="bi bi-person-plus text-body-secondary"></i>
+                <span class="me-auto">Hesabı olmayanlar <span class="small fw-normal text-body-secondary">— @acilacak.Count kişi</span></span>
+                @if (acilacak.Count > 0)
+                {
+                    <label class="small fw-normal"><input type="checkbox" class="form-check-input me-1" checked data-hepsi />Hepsini seç</label>
+                }
+            </div>
+            @if (acilacak.Count == 0)
+            {
+                <div class="bos-durum m-4"><i class="bi bi-check2-all"></i><p class="mb-0">Bologna'daki bütün koordinatörlerin sistemde hesabı var.</p></div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table tablo align-middle mb-0">
+                        <thead><tr><th style="width: 3rem"></th><th>Unvan</th><th>Ad soyad</th><th>E-posta <span class="fw-normal text-lowercase">(addan önerildi, düzeltebilirsiniz)</span></th><th>Koordinatör olduğu dersler</th></tr></thead>
+                        <tbody>
+                        @for (var i = 0; i < acilacak.Count; i++)
+                        {
+                            var a = acilacak[i];
+                            <tr>
+                                <td><input type="checkbox" name="adaylar[@i].Sec" value="true" checked class="form-check-input" data-sec aria-label="@a.AdSoyad seç" /></td>
+                                <td><input name="adaylar[@i].Unvan" value="@a.Unvan" class="form-control form-control-sm" style="min-width: 9rem" aria-label="@a.AdSoyad unvan" /></td>
+                                <td><input name="adaylar[@i].AdSoyad" value="@a.AdSoyad" class="form-control form-control-sm" style="min-width: 11rem" aria-label="Ad soyad" required /></td>
+                                <td><input name="adaylar[@i].Eposta" value="@a.OnerilenEposta" type="email" class="form-control form-control-sm font-monospace" style="min-width: 15rem" aria-label="@a.AdSoyad e-posta" required /></td>
+                                <td class="small text-body-secondary">@string.Join(", ", a.Dersler)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-3 p-3 border-top">
+                    <span class="small text-body-secondary me-auto">
+                        <i class="bi bi-info-circle me-1"></i>Bologna e-posta vermez; adresleri kurumsal e-postalarıyla karşılaştırıp kontrol edin.
+                        Her hesaba @SinavAnaliz.Services.Yonetim.KullaniciYonetimServisi.GeciciSifreSuresi.Days gün geçerli bir geçici şifre üretilir; ilk girişte kendi şifrelerini belirlerler.
+                    </span>
+                    <button class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Seçilenlere hesap aç</button>
+                </div>
+            }
+        </section>
+    </form>
+
+    @if (mevcut.Count > 0)
+    {
+        <details class="kart acilir-kart mb-4">
+            <summary class="kart-baslik acilir-baslik d-flex align-items-center gap-2">
+                <i class="bi bi-person-check text-body-secondary"></i>
+                <span class="me-auto">Hesabı olanlar <span class="small fw-normal text-body-secondary">— @mevcut.Count kişi, atlanacak</span></span>
+            </summary>
+            <ul class="liste">
+                @foreach (var a in mevcut)
+                {
+                    <li>
+                        <span class="liste-metin">@(a.Unvan != null ? a.Unvan + " " : "")@a.AdSoyad</span>
+                        <span class="small text-body-secondary">@a.MevcutNedeni: <span class="font-monospace">@a.MevcutEposta</span></span>
+                    </li>
+                }
+            </ul>
+        </details>
+    }
+}
+
+@section Scripts {
+<script>
+    document.querySelector('[data-hepsi]')?.addEventListener('change', e =>
+        document.querySelectorAll('[data-sec]').forEach(k => k.checked = e.target.checked));
+</script>
+}

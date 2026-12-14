@@ -1,0 +1,195 @@
+@model KullaniciFormVM
+@inject SinavAnaliz.Data.AppDbContext Db
+@using Microsoft.EntityFrameworkCore
+@{
+    var yeni = Model.Id == null;
+    ViewData["Title"] = yeni ? "Yeni kullanıcı" : "Kullanıcıyı düzenle";
+    var rolAciklamalari = new Dictionary<string, string>
+    {
+        [Roller.OgretimElemani] = "Kendi derslerinin sınavları, notları, öğrenme çıktıları ve raporları.",
+        [Roller.BolumBaskani] = "Bölümün dersleri: Bologna aktarımı, öğretim elemanı ataması, rapor inceleme.",
+        [Roller.Dekan] = "Dönemler, bölüm başkanları, optik form şablonu ve not kuralları.",
+        [Roller.SistemYoneticisi] = "Teknik yönetim: dekanlık hesapları, şifreler, yapay zekâ anahtarı."
+    };
+    var rolSimgeleri = new Dictionary<string, string>
+    {
+        [Roller.OgretimElemani] = "bi-person-workspace", [Roller.BolumBaskani] = "bi-diagram-3",
+        [Roller.Dekan] = "bi-bank", [Roller.SistemYoneticisi] = "bi-gear"
+    };
+    // Bölüm → şimdiki başkan (her bölümün tek başkanı olur; seçim yapılınca sağdaki özet uyarır).
+    var bolumIdleri = Model.Bolumler.Select(b => int.Parse(b.Value)).ToList();
+    var baskanRolId = await Db.Roles.Where(r => r.Name == Roller.BolumBaskani).Select(r => r.Id).FirstOrDefaultAsync();
+    var baskanlar = await Db.Users
+        .Where(u => u.Aktif && u.BolumId != null && bolumIdleri.Contains(u.BolumId.Value) && u.Id != Model.Id
+                    && Db.UserRoles.Any(ur => ur.UserId == u.Id && ur.RoleId == baskanRolId))
+        .Select(u => new { u.BolumId, u.AdSoyad }).ToListAsync();
+    var baskanJson = System.Text.Json.JsonSerializer.Serialize(baskanlar.ToDictionary(b => b.BolumId!.Value.ToString(), b => b.AdSoyad));
+    if (yeni && Model.BolumId == null && Model.Bolumler.Count == 1) Model.BolumId = bolumIdleri[0];
+}
+<div class="sayfa-baslik">
+    <div>
+        <a asp-action="Index" class="geri-baglanti"><i class="bi bi-arrow-left"></i> Kullanıcılar</a>
+        <h1 class="h4 mb-0">@ViewData["Title"]</h1>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <form asp-action="@(yeni ? "Yeni" : "Duzenle")" method="post" class="kart" novalidate id="kullanici-formu">
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small m-4 mb-0"></div>
+
+            <section class="form-bolumu">
+                <h2 class="form-bolumu-baslik"><span class="form-bolumu-no">1</span>Kişi bilgileri</h2>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="Unvan" class="form-label"></label>
+                        <input asp-for="Unvan" class="form-control" list="unvanlar" placeholder="Seçin ya da yazın" />
+                        <datalist id="unvanlar">
+                            @foreach (var u in KullaniciFormVM.Unvanlar) { <option value="@u"></option> }
+                        </datalist>
+                    </div>
+                    <div class="col-md-8">
+                        <label asp-for="AdSoyad" class="form-label"></label>
+                        <input asp-for="AdSoyad" class="form-control" placeholder="Ör. Ayşe Yılmaz" autofocus="@yeni" />
+                        <span asp-validation-for="AdSoyad" class="invalid-feedback d-block"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Eposta" class="form-label"></label>
+                        <input asp-for="Eposta" class="form-control" placeholder="ad.soyad@selcuk.edu.tr" data-otomatik="@(yeni && string.IsNullOrEmpty(Model.Eposta) ? "1" : null)" />
+                        <span asp-validation-for="Eposta" class="invalid-feedback d-block"></span>
+                        @if (yeni) { <div class="form-text" id="eposta-ipucu">Ad soyaddan önerilir; kurumsal adres farklıysa düzeltin. Giriş bu adresle yapılır.</div> }
+                    </div>
+                </div>
+            </section>
+
+            <section class="form-bolumu">
+                <h2 class="form-bolumu-baslik"><span class="form-bolumu-no">2</span>Görev ve yetkiler</h2>
+                <div class="mb-3">
+                    <label asp-for="BolumId" class="form-label"></label>
+                    <select asp-for="BolumId" asp-items="Model.Bolumler" class="form-select">
+                        <option value="">— Bölüm seçin —</option>
+                    </select>
+                    <div class="form-text">Bilgi işlem dışındaki bütün roller için gerekli (dekanın fakültesi de bölümünden bulunur).</div>
+                </div>
+
+                <div class="form-label">Roller</div>
+                <div class="rol-secimi">
+                    @foreach (var r in Model.AtanabilirRoller)
+                    {
+                        <label class="rol-secenek">
+                            <input type="checkbox" name="Roller" value="@r" class="form-check-input" checked="@Model.Roller.Contains(r)" data-rol="@r" data-ad="@Roller.GorunenAd(r)" />
+                            <i class="bi @rolSimgeleri[r] rol-simge" aria-hidden="true"></i>
+                            <span>
+                                <span class="fw-semibold d-block">@Roller.GorunenAd(r)</span>
+                                <span class="small text-body-secondary">@rolAciklamalari[r]</span>
+                            </span>
+                        </label>
+                    }
+                </div>
+                @if (!yeni)
+                {
+                    <div class="form-text">Yalnızca sizin verebileceğiniz roller listelenir; kullanıcının diğer rolleri değişmez.</div>
+                }
+
+                @if (!yeni)
+                {
+                    <div class="form-check form-switch mt-4">
+                        <input asp-for="Aktif" class="form-check-input" role="switch" />
+                        <label asp-for="Aktif" class="form-check-label"></label>
+                        <div class="form-text">Pasif kullanıcı giriş yapamaz; geçmiş kayıtları silinmez.</div>
+                    </div>
+                }
+            </section>
+
+            <div class="form-alt">
+                <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                <button type="submit" class="btn btn-primary"><i class="bi @(yeni ? "bi-person-plus" : "bi-check2") me-1"></i>@(yeni ? "Kullanıcıyı oluştur" : "Kaydet")</button>
+            </div>
+        </form>
+    </div>
+
+<div class="col-lg-4">
+        <div class="kart p-4 mb-3 kullanici-ozeti d-none d-lg-block" aria-live="polite">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <span class="avatar avatar-buyuk" id="ozet-avatar">?</span>
+                <div class="min-w-0">
+                    <div class="fw-semibold text-truncate" id="ozet-ad">Ad soyad</div>
+                    <div class="small text-body-secondary text-truncate font-monospace" id="ozet-eposta">e-posta</div>
+                </div>
+            </div>
+            <dl class="ozet-listesi mb-0">
+                <dt>Bölüm</dt><dd id="ozet-bolum">—</dd>
+                <dt>Roller</dt><dd id="ozet-roller">—</dd>
+            </dl>
+            <div class="alert alert-warning small mt-3 mb-0 d-none" id="ozet-devir"></div>
+        </div>
+        @if (yeni)
+        {
+            <div class="kart p-4 small text-body-secondary">
+                <i class="bi bi-info-circle me-1"></i>
+                Kullanıcı oluşturulunca sistem bir <strong>geçici şifre</strong> üretir ve yalnızca bir kez gösterir.
+                Kullanıcı @SinavAnaliz.Services.Yonetim.KullaniciYonetimServisi.GeciciSifreSuresi.Days gün içinde ilk girişini yapıp kendi şifresini belirler; süre geçerse yeni geçici şifre verilir.
+            </div>
+        }
+        else
+        {
+            <form asp-action="GeciciSifre" asp-route-id="@Model.Id" method="post" class="kart p-4"
+                  onsubmit="return confirm('Kullanıcının mevcut şifresi geçersiz olacak. Devam edilsin mi?')">
+                <h2 class="h6">Geçici şifre ver</h2>
+                <p class="small text-body-secondary">
+                    Kullanıcının mevcut şifresi geçersiz olur; ilk girişte yeni şifresini belirlemek zorundadır.
+                    Şifreyi kullanıcıya yüz yüze veya kurumsal e-postayla iletin.
+                </p>
+                <button class="btn btn-outline-primary w-100"><i class="bi bi-key me-1"></i>Geçici şifre oluştur</button>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<partial name="_ValidationScriptsPartial" />
+<script>
+(() => {
+    const baskanlar = @Html.Raw(baskanJson);
+    const f = document.getElementById('kullanici-formu');
+    const ad = f.querySelector('#AdSoyad'), unvan = f.querySelector('#Unvan'), eposta = f.querySelector('#Eposta'), bolum = f.querySelector('#BolumId');
+    const roller = [...f.querySelectorAll('[data-rol]')];
+    const tr = { 'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','â':'a','î':'i','û':'u' };
+    const sade = s => s.toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, c => tr[c]).replace(/[^a-z]/g, '');
+
+    // E-posta önerisi: ilk ad + soyad → ad.soyad@selcuk.edu.tr. Kullanıcı kutuya elle yazınca öneri durur.
+    let otomatik = eposta.dataset.otomatik === '1';
+    eposta.addEventListener('input', () => otomatik = eposta.value === '');
+    ad.addEventListener('input', () => {
+        if (!otomatik) return;
+        const p = ad.value.trim().split(/\s+/).map(sade).filter(Boolean);
+        eposta.value = p.length >= 2 ? `${p[0]}.${p[p.length - 1]}@@selcuk.edu.tr` : '';
+    });
+
+    // Bölüm başkanı aynı zamanda ders veren öğretim elemanıdır.
+    const oe = roller.find(r => r.dataset.rol === 'OgretimElemani');
+    roller.find(r => r.dataset.rol === 'BolumBaskani')?.addEventListener('change', e => { if (e.target.checked && oe) oe.checked = true; });
+
+    const guncelle = () => {
+        const adMetni = [unvan.value.trim(), ad.value.trim()].filter(Boolean).join(' ');
+        document.getElementById('ozet-ad').textContent = adMetni || 'Ad soyad';
+        const harf = ad.value.trim().split(/\s+/).filter(Boolean);
+        document.getElementById('ozet-avatar').textContent = harf.length ? (harf[0][0] + (harf.length > 1 ? harf[harf.length - 1][0] : '')).toLocaleUpperCase('tr') : '?';
+        document.getElementById('ozet-eposta').textContent = eposta.value.trim() || 'e-posta';
+        document.getElementById('ozet-bolum').textContent = bolum.value ? bolum.options[bolum.selectedIndex].text : '—';
+        const secili = roller.filter(r => r.checked);
+        document.getElementById('ozet-roller').textContent = secili.length ? secili.map(r => r.dataset.ad).join(', ') : '—';
+        const devir = document.getElementById('ozet-devir');
+        const baskan = baskanlar[bolum.value];
+        const bb = secili.some(r => r.dataset.rol === 'BolumBaskani');
+        devir.classList.toggle('d-none', !(bb && baskan));
+        if (bb && baskan) devir.innerHTML = '<i class="bi bi-arrow-left-right me-1"></i>Bu bölümün şimdiki başkanı <strong></strong>. Kaydedince başkanlık bu kullanıcıya geçer; önceki başkan öğretim elemanı olarak kalır.';
+        if (bb && baskan) devir.querySelector('strong').textContent = baskan;
+    };
+    f.addEventListener('input', guncelle);
+    f.addEventListener('change', guncelle);
+    guncelle();
+})();
+</script>
+}

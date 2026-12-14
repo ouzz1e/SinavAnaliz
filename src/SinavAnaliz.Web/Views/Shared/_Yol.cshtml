@@ -1,0 +1,18 @@
+@model ValueTuple<string,string?>[]
+@* Ekmek kırıntısı: Dersler › Ders › Sınav › Adım. Son parça bulunulan sayfadır (bağlantısız). *@
+<nav aria-label="Konum" class="yol">
+    <ol>
+        @for (var i = 0; i < Model.Length; i++)
+        {
+            var (ad, adres) = Model[i];
+            if (i == Model.Length - 1 || adres == null)
+            {
+                <li aria-current="@(i == Model.Length - 1 ? "page" : null)">@ad</li>
+            }
+            else
+            {
+                <li><a href="@adres">@ad</a></li>
+            }
+        }
+    </ol>
+</nav>

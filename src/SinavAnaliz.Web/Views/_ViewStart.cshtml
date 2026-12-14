@@ -1,0 +1,11 @@
+@{
+    Layout = "_Layout";
+    // Yönetim menüsündeki alan dışı sayfalar (raporlar, talepler, kayıtlar, optik form) yöneticilere sol menüyle açılır.
+    var denetleyici = ViewContext.RouteData.Values["controller"] as string;
+    var eylem = ViewContext.RouteData.Values["action"] as string;
+    if ((denetleyici is "Onay" or "IslemKayitlari" or "OptikForm" || (denetleyici == "Rapor" && eylem == "Gelenler"))
+        && (User.IsInRole(Roller.Dekan) || User.IsInRole(Roller.BolumBaskani) || User.IsInRole(Roller.SistemYoneticisi)))
+    {
+        Layout = "/Areas/Yonetim/Views/Shared/_YonetimLayout.cshtml";
+    }
+}

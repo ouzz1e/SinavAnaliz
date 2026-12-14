@@ -1,0 +1,28 @@
+@model SifreDegistirVM
+<h2 class="h5 mb-2">Şifre değiştir</h2>
+<p class="text-body-secondary small mb-4">
+    @(Model.Zorunlu
+        ? "Devam etmeden önce size verilen geçici şifreyi kendi şifrenizle değiştirin."
+        : "En az 8 karakter; en az bir küçük harf ve bir rakam içermeli.")
+</p>
+
+<form asp-action="SifreDegistir" method="post" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+    <div class="mb-3">
+        <label asp-for="MevcutSifre" class="form-label"></label>
+        <input asp-for="MevcutSifre" class="form-control" autocomplete="current-password" />
+        <span asp-validation-for="MevcutSifre" class="invalid-feedback d-block"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="YeniSifre" class="form-label"></label>
+        <input asp-for="YeniSifre" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="YeniSifre" class="invalid-feedback d-block"></span>
+    </div>
+    <div class="mb-4">
+        <label asp-for="YeniSifreTekrar" class="form-label"></label>
+        <input asp-for="YeniSifreTekrar" class="form-control" autocomplete="new-password" />
+        <span asp-validation-for="YeniSifreTekrar" class="invalid-feedback d-block"></span>
+    </div>
+    <button type="submit" class="btn btn-primary w-100">Şifreyi kaydet</button>
+</form>

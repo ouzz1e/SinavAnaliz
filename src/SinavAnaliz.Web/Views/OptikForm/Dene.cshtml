@@ -1,0 +1,65 @@
+@model OptikDenemeVM
+@{
+    ViewData["Title"] = "Optik dosyayla dene";
+    var s = Model.Sonuc;
+}
+<div class="sayfa-baslik">
+    <div>
+        <a asp-action="Index" class="geri-baglanti"><i class="bi bi-arrow-left"></i> Optik form formatı</a>
+        <h1 class="h4 mb-1">Optik dosyayla dene</h1>
+        <p class="text-body-secondary mb-0">Dosya kaydedilmez; yalnızca seçilen formatla nasıl okunduğu gösterilir.</p>
+    </div>
+</div>
+
+<form asp-action="Dene" method="post" enctype="multipart/form-data" class="kart p-3 mb-4 filtre-cubugu">
+    <div asp-validation-summary="ModelOnly" class="w-100 text-danger small"></div>
+    <select name="sablonId" class="form-select" aria-label="Format">
+        @foreach (var sb in Model.Sablonlar)
+        {
+            <option value="@sb.Id" selected="@(sb.Id == Model.SablonId)">@sb.Ad (@(sb.Yururlukte ? "yürürlükte" : "onay bekliyor"))</option>
+        }
+    </select>
+    <input type="file" name="dosya" accept=".txt,.dat" class="form-control" aria-label="Optik dosyası" required />
+    <button class="btn btn-primary text-nowrap">Oku</button>
+</form>
+
+@if (s != null)
+{
+    <div class="sayac-izgara mb-4">
+        <div class="kart sayac"><span class="sayac-deger">@s.Ogrenciler.Count</span><span class="sayac-etiket">Öğrenci satırı</span></div>
+        <div class="kart sayac"><span class="sayac-deger">@s.CevapAnahtarlari.Count</span><span class="sayac-etiket">Cevap anahtarı satırı</span></div>
+        <div class="kart sayac"><span class="sayac-deger">@s.EnUzunCevap</span><span class="sayac-etiket">Soru (en uzun cevap)</span></div>
+        <div class="kart sayac"><span class="sayac-deger fs-6 mt-2">@s.Kodlama</span><span class="sayac-etiket">Karakter kodlaması</span></div>
+    </div>
+
+    @if (s.Uyarilar.Count > 0)
+    {
+        <details class="alert alert-warning small" open>
+            <summary class="fw-medium">@s.Uyarilar.Count uyarı</summary>
+            <ul class="mb-0 mt-2">@foreach (var u in s.Uyarilar.Take(30)) { <li>@u</li> }</ul>
+        </details>
+    }
+
+    <div class="kart">
+        <div class="kart-baslik">@Model.DosyaAdi</div>
+        <div class="table-responsive tablo-kaydirma">
+            <table class="table tablo align-middle mb-0 small">
+                <thead><tr><th>Satır</th><th>Numara</th><th>Tür</th><th>Ad soyad</th><th>Kitapçık</th><th>Cevaplar</th></tr></thead>
+                <tbody>
+                @foreach (var satir in s.CevapAnahtarlari.Concat(s.Ogrenciler).Take(200))
+                {
+                    var anahtar = s.CevapAnahtarlari.Contains(satir);
+                    <tr class="@(anahtar ? "anahtar-satiri" : "")">
+                        <td>@satir.SatirNo</td>
+                        <td class="font-monospace">@satir.Numara @if (anahtar) { <span class="badge text-bg-primary ms-1">Anahtar</span> }</td>
+                        <td>@(satir.SinavTuru switch { SinavTuru.Vize => "Vize", SinavTuru.Final => "Final", SinavTuru.Butunleme => "Bütünleme", _ => satir.SinavTuruKodu ?? "—" })</td>
+                        <td>@satir.AdSoyad</td>
+                        <td>@(satir.Kitapcik ?? "—")</td>
+                        <td class="font-monospace cevap-dizisi">@satir.Cevaplar.Replace(' ', '·')</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

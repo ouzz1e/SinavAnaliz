@@ -1,0 +1,94 @@
+@model OptikFormlarVM
+@{
+    ViewData["Title"] = "Optik form formatı";
+}
+<div class="sayfa-baslik">
+    <div>
+        <h1 class="h4 mb-1">Optik form formatı</h1>
+        <p class="text-body-secondary mb-0">Optik okuyucunun ürettiği .txt dosyasında her alanın hangi karakterlerde olduğu. Dekanlığın yürürlüğe koyduğu şablon bütün bölümlerin sınavlarında kullanılır.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Dene" class="btn btn-outline-primary"><i class="bi bi-file-earmark-text me-1"></i>Dosyayla dene</a>
+        @if (Model.OnerebilirMi && Model.Bekleyen == null)
+        {
+            <a asp-action="Oner" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Yeni şablon oluştur</a>
+        }
+    </div>
+</div>
+
+@if (Model.Bekleyen is { } b)
+{
+    <section class="kart mb-4 vurgulu-kart">
+        <div class="kart-baslik d-flex align-items-center gap-2">
+            <span class="badge text-bg-warning">Taslak</span>
+            <span class="me-auto">@b.Ad</span>
+            <span class="small text-body-secondary fw-normal">@b.Oneren.AdSoyad · @b.OneriTarihi.ToString("dd.MM.yyyy HH:mm")</span>
+        </div>
+        <div class="p-4">
+            @if (!string.IsNullOrWhiteSpace(b.Aciklama)) { <p class="mb-3">@b.Aciklama</p> }
+            <partial name="_SablonOzeti" model="b" />
+
+            @if (Model.Dekan)
+            {
+                <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                    <a asp-action="Dene" asp-route-sablonId="@b.Id" class="btn btn-outline-secondary me-auto">Önce bir dosyayla dene</a>
+                    <form asp-action="Karar" method="post" class="d-flex gap-2">
+                        <input type="hidden" name="id" value="@b.Id" />
+                        <input name="redGerekcesi" class="form-control form-control-sm" placeholder="Reddetme gerekçesi" aria-label="Reddetme gerekçesi" />
+                        <button name="onay" value="false" class="btn btn-sm btn-outline-danger text-nowrap">Reddet</button>
+                    </form>
+                    <form asp-action="Karar" method="post" onsubmit="return confirm('Bu format yürürlüğe girecek. Onaylıyor musunuz?')">
+                        <input type="hidden" name="id" value="@b.Id" />
+                        <button name="onay" value="true" class="btn btn-sm btn-primary">Onayla ve yürürlüğe koy</button>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <p class="small text-body-secondary mt-3 mb-0"><i class="bi bi-hourglass-split me-1"></i>Dekanın kararı bekleniyor.</p>
+            }
+        </div>
+    </section>
+}
+
+<section class="kart mb-4">
+    <div class="kart-baslik d-flex align-items-center gap-2">
+        <span class="badge text-bg-success">Yürürlükte</span>
+        <span class="me-auto">@(Model.Yururlukte?.Ad ?? "Tanımlı format yok")</span>
+        @if (Model.Yururlukte?.Onaylayan is { } onaylayan)
+        {
+            <span class="small text-body-secondary fw-normal">Onaylayan: @onaylayan.AdSoyad · @Model.Yururlukte.OnayTarihi?.ToString("dd.MM.yyyy")</span>
+        }
+    </div>
+    @if (Model.Yururlukte != null)
+    {
+        <div class="p-4"><partial name="_SablonOzeti" model="Model.Yururlukte" /></div>
+    }
+</section>
+
+@if (Model.Gecmis.Count > 0)
+{
+    <section class="kart">
+        <div class="kart-baslik">Geçmiş</div>
+        <div class="table-responsive">
+            <table class="table tablo align-middle mb-0">
+                <thead><tr><th>Format</th><th>Öneren</th><th>Karar</th><th>Not</th></tr></thead>
+                <tbody>
+                @foreach (var s in Model.Gecmis)
+                {
+                    <tr>
+                        <td>@s.Ad</td>
+                        <td>@s.Oneren.AdSoyad<div class="small text-body-secondary">@s.OneriTarihi.ToString("dd.MM.yyyy")</div></td>
+                        <td>
+                            <span class="badge @(s.OnayDurumu == OnayDurumu.Onaylandi ? "text-bg-secondary" : "text-bg-danger")">
+                                @(s.OnayDurumu == OnayDurumu.Onaylandi ? "Yürürlükten kalktı" : "Reddedildi")
+                            </span>
+                        </td>
+                        <td class="small">@s.RedGerekcesi</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

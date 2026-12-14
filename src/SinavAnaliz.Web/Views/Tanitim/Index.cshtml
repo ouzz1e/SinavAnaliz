@@ -1,0 +1,708 @@
+@{
+    // Giriş yapmadan açılan tanıtım. Ekranlar uygulamanın gerçek sınıflarıyla çizilir; bütün veriler aşağıdaki
+    // uydurma örneklerdir, veritabanından hiçbir şey okunmaz. Tur adımları wwwroot/js/tur.js'tedir.
+    Layout = null;
+
+    var ciktilar = new[]
+    {
+        ("ÖÇ1", "Temel veri yapılarını tanımlar"),
+        ("ÖÇ2", "Algoritmaların zaman karmaşıklığını analiz eder"),
+        ("ÖÇ3", "Ağaç ve graf yapılarını problem çözümünde uygular"),
+        ("ÖÇ4", "Sıralama ve arama algoritmalarını karşılaştırır"),
+    };
+
+    // Numara, ad, öğretim, kitapçık, D, Y, B, vize, final, bütünleme
+    var ogrenciler = new (string No, string Ad, string Ogr, string Kit, int D, int Y, int B, int Vize, int Final, int? But)[]
+    {
+        ("221103001", "Elif Kaya",     "NÖ", "A", 22, 2, 1, 88, 82, null),
+        ("221103002", "Mehmet Demir",  "NÖ", "B", 19, 4, 2, 76, 70, null),
+        ("221103003", "Zeynep Çelik",  "NÖ", "A", 16, 7, 2, 64, 58, null),
+        ("221103004", "Burak Şahin",   "İÖ", "B", 12, 9, 4, 48, 35, 62),
+        ("221103005", "Ayşe Yıldız",   "NÖ", "A",  9, 11, 5, 36, 40, null),
+    };
+    // Mehmet Demir'in vize puanı itiraz üzerine 76'dan 80'e düzeltildi (Puanlar ve Not değişiklikleri ekranları).
+    int VizeSon((string No, string Ad, string Ogr, string Kit, int D, int Y, int B, int Vize, int Final, int? But) o) => o.No == "221103002" ? 80 : o.Vize;
+    int Hbn(int v, int f) => (int)Math.Round(v * 0.4m + f * 0.6m, MidpointRounding.AwayFromZero);
+    string Harf(int n) => n >= 88 ? "AA" : n >= 80 ? "BA" : n >= 73 ? "BB" : n >= 66 ? "CB" : n >= 60 ? "CC" : n >= 50 ? "DC" : "FF";
+
+    const string anahtarA = "ACEEABEEEDEEDEDBAEAACADAD";
+    var anahtarB = new string(anahtarA.Reverse().ToArray());
+    var soruBasarisi = new[] { 90, 84, 82, 78, 74, 72, 70, 68, 66, 71, 34, 26, 32, 38, 41, 64, 69, 73, 62, 66, 58, 61, 67, 59, 63 };
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tanıtım · Sınav Değerlendirme ve Analiz Sistemi</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="icon" type="image/png" href="~/img/selcuk-logo-64.png" />
+</head>
+<body data-tanitim>
+    <div class="tanitim-seridi">
+        <div class="container-xl d-flex flex-wrap align-items-center gap-2">
+            <span class="fw-semibold me-2"><i class="bi bi-signpost-split me-1"></i>Sınav Değerlendirme ve Analiz Sistemi · tanıtım</span>
+            <span class="small opacity-75 me-auto">Ekranlardaki bütün ad, numara ve notlar örnektir.</span>
+            <nav class="d-flex flex-wrap gap-1" aria-label="Tanıtım bölümleri" data-bolumler></nav>
+            <button type="button" class="btn btn-sm btn-light" data-tur-baslat><i class="bi bi-play-fill me-1"></i>Turu başlat</button>
+            <a asp-controller="Hesap" asp-action="Giris" class="btn btn-sm btn-outline-light">Giriş ekranı</a>
+        </div>
+    </div>
+
+    <header class="ust-cubuk">
+        <div class="container-xl d-flex align-items-center gap-3">
+            <span class="marka">
+                <img src="~/img/selcuk-logo.png" alt="Selçuk Üniversitesi" class="marka-logo" />
+                <span><span class="marka-ad">Sınav Değerlendirme ve Analiz Sistemi</span><span class="marka-alt">Selçuk Üniversitesi · Teknoloji Fakültesi</span></span>
+            </span>
+            <nav class="ust-menu d-none d-md-flex" data-sahte-menu></nav>
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <span class="donem-secici"><i class="bi bi-calendar3"></i><select class="form-select form-select-sm" aria-label="Dönem" disabled><option>2026-2027 Güz</option></select></span>
+                <span class="btn kullanici-dugme"><span class="avatar" data-sahte-bas-harf>AÖ</span><span class="d-none d-md-inline" data-sahte-kullanici></span></span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container-xl py-4">
+
+    @* ================= Öğretim elemanı: Derslerim ================= *@
+    <section data-ekran="pano" data-kullanici="hoca">
+        <div class="sayfa-baslik"><div><h1 class="h4 mb-1">Derslerim</h1><p class="text-body-secondary mb-0">2026-2027 Güz</p></div></div>
+        <div class="ders-izgara mb-5">
+            <div class="kart ders-karti" id="t-ders-karti">
+                <div class="d-flex justify-content-between align-items-start mb-2"><span class="ders-kodu">3301354</span></div>
+                <h3 class="ders-adi">Veri Yapıları ve Uygulamaları</h3>
+                <p class="ders-egitmen"><i class="bi bi-person me-1"></i>Dr. Öğr. Üyesi Ali Örnek</p>
+                <div class="sinav-durumlari">
+                    <span class="sinav-cip girildi"><i class="bi bi-check-circle-fill"></i> Vize</span>
+                    <span class="sinav-cip girildi"><i class="bi bi-check-circle-fill"></i> Final</span>
+                    <span class="sinav-cip"><i class="bi bi-circle"></i> Bütünleme</span>
+                </div>
+                <div class="ders-alt"><span><i class="bi bi-people me-1"></i>32 öğrenci</span></div>
+            </div>
+            <div class="kart ders-karti">
+                <div class="d-flex justify-content-between align-items-start mb-2"><span class="ders-kodu">3301352</span></div>
+                <h3 class="ders-adi">İşletim Sistemleri</h3>
+                <p class="ders-egitmen"><i class="bi bi-person me-1"></i>Dr. Öğr. Üyesi Ali Örnek</p>
+                <div class="sinav-durumlari">
+                    <span class="sinav-cip girildi"><i class="bi bi-check-circle-fill"></i> Vize</span>
+                    <span class="sinav-cip"><i class="bi bi-circle"></i> Final</span>
+                    <span class="sinav-cip"><i class="bi bi-circle"></i> Bütünleme</span>
+                </div>
+                <div class="ders-alt"><span><i class="bi bi-people me-1"></i>47 öğrenci</span></div>
+            </div>
+        </div>
+    </section>
+
+    @* ================= Ders sayfası ================= *@
+    <section data-ekran="ders" data-kullanici="hoca" hidden>
+        <div class="sayfa-baslik"><div>
+            <span class="geri-baglanti"><i class="bi bi-arrow-left"></i> Dersler</span>
+            <h1 class="h4 mb-1"><span class="ders-kodu me-2 align-middle">3301354</span>Veri Yapıları ve Uygulamaları</h1>
+            <p class="text-body-secondary mb-0">2026-2027 Güz · Dr. Öğr. Üyesi Ali Örnek · Yardımcı: Arş. Gör. Deniz Örnek</p>
+        </div></div>
+
+        <section class="mb-4" id="t-sinavlar">
+            <div class="d-flex align-items-center mb-3">
+                <h2 class="h6 bolum-baslik mb-0 me-auto"><i class="bi bi-clipboard-check me-2"></i>Sınavlar</h2>
+                <span class="btn btn-sm btn-outline-primary"><i class="bi bi-mortarboard me-1"></i>Dönem sonu notları</span>
+            </div>
+            <div class="sinav-izgara">
+                <div class="kart sinav-karti">
+                    <div class="d-flex justify-content-between align-items-start"><h3 class="h6 mb-1">Vize</h3><span class="badge text-bg-success">Tamamlandı</span></div>
+                    <p class="small text-body-secondary mb-3">Çoktan seçmeli · 31 öğrenci · ort. 60,6</p>
+                    <div class="d-flex gap-2 mt-auto"><span class="btn btn-sm btn-outline-secondary flex-fill">Sonuçlar</span><span class="btn btn-sm btn-outline-secondary"><i class="bi bi-bar-chart-line"></i></span><span class="btn btn-sm btn-primary flex-fill">Düzenle</span></div>
+                </div>
+                <div class="kart sinav-karti">
+                    <div class="d-flex justify-content-between align-items-start"><h3 class="h6 mb-1">Final</h3><span class="badge text-bg-success">Tamamlandı</span></div>
+                    <p class="small text-body-secondary mb-3">Açık uçlu · 29 öğrenci · ort. 51,6</p>
+                    <div class="d-flex gap-2 mt-auto"><span class="btn btn-sm btn-outline-secondary flex-fill">Sonuçlar</span><span class="btn btn-sm btn-outline-secondary"><i class="bi bi-bar-chart-line"></i></span><span class="btn btn-sm btn-primary flex-fill">Düzenle</span></div>
+                </div>
+                <div class="kart sinav-karti bos">
+                    <h3 class="h6 mb-1">Bütünleme</h3>
+                    <p class="small text-body-secondary mb-3">Girilmedi</p>
+                    <div class="small text-body-secondary mb-2">Sınav girişi başlat:</div>
+                    <div class="d-flex gap-2"><span class="btn btn-sm btn-outline-primary flex-fill">Çoktan seçmeli</span><span class="btn btn-sm btn-outline-primary flex-fill">Açık uçlu</span></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="kart mb-4" id="t-bilesenler">
+            <div class="kart-baslik d-flex align-items-center gap-2"><i class="bi bi-sliders text-body-secondary"></i><span class="me-auto">Not bileşenleri ve bonus</span><span class="small fw-normal text-body-secondary">grup oranları dekanlıktan: %40 / %60</span></div>
+            <div class="row g-0">
+                <div class="col-md-5 p-3 border-end">
+                    <div class="fw-semibold small mb-2">Ara sınav grubu <span class="text-body-secondary fw-normal">· başarı notuna %40</span></div>
+                    <div class="d-flex justify-content-between small"><span>Vize</span><span>%70</span></div>
+                    <div class="d-flex justify-content-between small"><span>Proje</span><span>%20</span></div>
+                    <div class="d-flex justify-content-between small"><span>Kısa sınav</span><span>%10</span></div>
+                    <div class="d-flex justify-content-between small border-top mt-1 pt-1 text-success"><span>Toplam</span><span>%100 ✓</span></div>
+                </div>
+                <div class="col-md-4 p-3 border-end">
+                    <div class="fw-semibold small mb-2">Yarıyıl sonu grubu <span class="text-body-secondary fw-normal">· %60</span></div>
+                    <div class="d-flex justify-content-between small"><span>Final / bütünleme</span><span>%100</span></div>
+                    <div class="d-flex justify-content-between small border-top mt-1 pt-1 text-success"><span>Toplam</span><span>%100 ✓</span></div>
+                </div>
+                <div class="col-md-3 p-3">
+                    <div class="fw-semibold small mb-2">Bonus</div>
+                    <div class="small text-body-secondary">En son ayrı ek puan; en fazla 10, not 100'ü geçemez.</div>
+                </div>
+            </div>
+            <div class="px-3 pb-3 small text-body-secondary">Etkin katkı: vize %28 · proje %8 · kısa sınav %4 · final %60</div>
+        </section>
+
+        <section class="kart mb-4" id="t-ciktilar">
+            <div class="kart-baslik d-flex align-items-center gap-2"><i class="bi bi-bullseye text-body-secondary"></i><span class="me-auto">Öğrenme çıktıları</span><span class="small text-body-secondary fw-normal">4 çıktı</span><span class="btn btn-sm btn-outline-primary" id="t-bologna-dugme"><i class="bi bi-cloud-download me-1"></i>Bologna'dan getir</span></div>
+            <ul class="liste">
+                @foreach (var (kod, aciklama) in ciktilar)
+                {
+                    <li><span class="cikti-kodu">@kod</span><span class="me-auto">@aciklama</span></li>
+                }
+            </ul>
+            <div class="p-4 border-top">
+                <div class="row g-3">
+                    <div class="col-lg-7"><label class="form-label small">Yeni çıktı ekle <span class="fw-normal text-body-secondary">— her satır bir çıktı; Bologna'dan yapıştırabilirsiniz</span></label><textarea class="form-control" rows="2" disabled></textarea></div>
+                    <div class="col-lg-5"><div class="yukleme-kutusu h-100"><div class="fw-medium small mb-1"><i class="bi bi-copy me-1"></i>2025-2026 Güz döneminden kopyala</div><p class="small text-body-secondary mb-0">Geçen dönemin 4 çıktısı aynen gelir.</p></div></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="kart mb-4" id="t-sinif-listesi">
+            <div class="kart-baslik d-flex align-items-center gap-2"><i class="bi bi-people text-body-secondary"></i><span class="me-auto">Sınıf listesi</span><span class="small text-body-secondary fw-normal">NÖ <strong>22</strong> · İÖ <strong>10</strong></span></div>
+            <div class="yukleme-izgara">
+                <div class="yukleme-kutusu"><div class="fw-medium mb-1"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Normal öğretim (NÖ)</div><p class="small text-body-secondary mb-0">OBİS'ten indirilen .xlsx listesi</p></div>
+                <div class="yukleme-kutusu"><div class="fw-medium mb-1"><i class="bi bi-file-earmark-spreadsheet me-1"></i>İkinci öğretim (İÖ)</div><p class="small text-body-secondary mb-0">OBİS'ten indirilen .xlsx listesi</p></div>
+            </div>
+            <table class="table tablo align-middle mb-0">
+                <thead><tr><th>Numara</th><th>Ad soyad</th><th>Öğretim</th></tr></thead>
+                <tbody>
+                @foreach (var o in ogrenciler.Take(3))
+                {
+                    <tr><td class="font-monospace">@o.No</td><td>@o.Ad</td><td><span class="rol-cip">@o.Ogr</span></td></tr>
+                }
+                </tbody>
+            </table>
+        </section>
+
+        <section class="kart mb-4" id="t-ders-ekibi">
+            <div class="kart-baslik d-flex align-items-center gap-2"><i class="bi bi-person-plus text-body-secondary"></i><span class="me-auto">Yardımcı öğretim elemanları</span><span class="small text-body-secondary fw-normal">Sınav, puanlama ve raporlarda sizinle aynı işlemleri yapar; başka yardımcı atayamaz</span></div>
+            <ul class="liste"><li><span class="me-auto">Arş. Gör. Deniz Örnek</span><span class="btn btn-sm btn-link text-danger">Yetkiyi kaldır</span></li></ul>
+        </section>
+    </section>
+
+    @* ================= Sınav başlığı + adım göstergesi (çoktan seçmeli ekranlarında ortak) ================= *@
+    @{
+        void Sihirbaz(int aktif)
+        {
+            var adimlar = new[] { "Optik dosyası", "Cevap anahtarı", "Eşleştirme", "Puanlar", "Öğrenme çıktıları" };
+            <div class="sayfa-baslik"><div>
+                <span class="geri-baglanti"><i class="bi bi-arrow-left"></i> 3301354</span>
+                <h1 class="h4 mb-1">Vize sınavı</h1>
+                <p class="text-body-secondary mb-0">3301354 Veri Yapıları ve Uygulamaları · Çoktan seçmeli</p>
+            </div></div>
+            <ol class="adim-gostergesi" aria-label="Sınav girişi adımları">
+                @for (var i = 1; i <= adimlar.Length; i++)
+                {
+                    <li class="@(i == aktif ? "aktif" : i < aktif ? "tamam" : "")"><span class="adim-ic"><span class="adim-no">@(i < aktif ? "✓" : i.ToString())</span><span class="adim-ad">@adimlar[i - 1]</span></span></li>
+                }
+            </ol>
+        }
+    }
+
+    @* ================= 1) Optik dosyası ================= *@
+    <section data-ekran="bologna" data-kullanici="hoca" hidden>
+        <div class="sayfa-baslik"><div>
+            <span class="geri-baglanti"><i class="bi bi-arrow-left"></i> 3301354</span>
+            <h1 class="h4 mb-1">Bologna'dan ders bilgileri</h1>
+            <p class="text-body-secondary mb-0">3301354 Veri Yapıları ve Uygulamaları · <span class="text-decoration-underline">Bologna ders planı <i class="bi bi-box-arrow-up-right"></i></span></p>
+        </div></div>
+        <div class="row g-4 mb-4">
+            <div class="col-lg-5">
+                <section class="kart p-4 h-100" id="t-bologna-ders">
+                    <h2 class="h6 mb-3">Ders</h2>
+                    <dl class="ozet-listesi mb-0">
+                        <dt>Kod</dt><dd>3301354</dd>
+                        <dt>Ad</dt><dd>VERİ YAPILARI VE UYGULAMALARI</dd>
+                        <dt>AKTS</dt><dd>4</dd>
+                        <dt>Dil</dt><dd>TÜRKÇE</dd>
+                        <dt>Koordinatör</dt><dd>Dr. Öğr. Üyesi Ali Örnek</dd>
+                    </dl>
+                </section>
+            </div>
+            <div class="col-lg-7">
+                <section class="kart h-100">
+                    <div class="kart-baslik d-flex align-items-center"><span class="me-auto">Değerlendirme sistemi</span><span class="small fw-normal text-body-secondary">Bilgi amaçlı</span></div>
+                    <table class="table tablo align-middle mb-0">
+                        <thead><tr><th>Çalışma</th><th class="text-end">Sayı</th><th class="text-end">Katkı payı</th><th></th></tr></thead>
+                        <tbody>
+                            <tr><td>Ara Sınav</td><td class="text-end">1</td><td class="text-end fw-semibold">%40</td><td class="small text-body-secondary">Yarıyıl içi</td></tr>
+                            <tr><td>Final</td><td class="text-end">1</td><td class="text-end fw-semibold">%60</td><td class="small text-body-secondary">Yarıyıl sonu</td></tr>
+                        </tbody>
+                    </table>
+                </section>
+            </div>
+        </div>
+        <section class="kart mb-4" id="t-bologna-ciktilar">
+            <div class="kart-baslik d-flex align-items-center gap-2"><i class="bi bi-bullseye text-body-secondary"></i><span class="me-auto">Ders öğrenim çıktıları</span><span class="small text-body-secondary fw-normal">4 çıktı · 4 yeni</span></div>
+            <ul class="liste">
+                @for (var i = 0; i < ciktilar.Length; i++)
+                {
+                    <li><span class="cikti-kodu">@(i + 1)</span><span class="liste-metin">@ciktilar[i].Item2.</span><span class="badge text-bg-success">Eklenecek</span></li>
+                }
+            </ul>
+        </section>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <p class="small text-body-secondary me-auto mb-0">Derste zaten tanımlı çıktılar silinmez ve değişmez; yalnızca eksik olanlar sona eklenir.</p>
+            <span class="btn btn-outline-secondary">Vazgeç</span>
+            <span class="btn btn-primary" id="t-bologna-ekle"><i class="bi bi-download me-1"></i>4 çıktıyı ekle</span>
+        </div>
+    </section>
+
+    <section data-ekran="optik" data-kullanici="hoca" hidden>
+        @{ Sihirbaz(1); }
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="kart p-4" id="t-optik-yukle">
+                    <h2 class="h6 mb-1">Optik okuyucu dosyası</h2>
+                    <p class="small text-body-secondary">Okuyucunun ürettiği .txt dosyası. Satır düzeni dekanlığın onayladığı formata göre okunur.</p>
+                    <input type="text" class="form-control mb-3" value="3301354_vize_optik.txt" disabled aria-label="Seçilen dosya" />
+                    <span class="btn btn-primary">Yükle ve devam et</span>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="kart p-4" id="t-optik-sonuc">
+                    <h2 class="h6 mb-3">Yüklü dosya</h2>
+                    <div class="alert alert-success small py-2"><i class="bi bi-check2-circle me-1"></i>31 öğrenci satırı okundu, 2 cevap anahtarı satırı bulundu (A ve B).</div>
+                    <div class="alert alert-warning small py-2 mb-0"><i class="bi bi-exclamation-triangle me-1"></i>Satır 14: öğrenci numarası okunamadı (<span class="font-monospace">2211030 3</span>). Eşleştirme adımında düzeltilir.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @* ================= 2) Cevap anahtarı ================= *@
+    <section data-ekran="anahtar" data-kullanici="hoca" hidden>
+        @{ Sihirbaz(2); }
+        <section class="kart mb-4" id="t-kitapcik-yukle">
+            <div class="kart-baslik d-flex flex-wrap align-items-center gap-2"><i class="bi bi-file-earmark-text text-body-secondary"></i><span class="me-auto">Soru kitapçıkları</span><span class="small fw-normal text-body-secondary">PDF, Word (.docx) ya da taranmış görsel (JPG/PNG)</span></div>
+            <div class="p-4">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2"><span class="kitapcik-harfi">A</span><span class="text-primary">vize-A.pdf</span><span class="small text-body-secondary">412 KB</span></div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3"><span class="kitapcik-harfi">B</span><span class="text-primary">vize-B.pdf</span><span class="small text-body-secondary">409 KB</span></div>
+                <span class="btn btn-outline-primary"><i class="bi bi-stars me-1"></i>Yapay zekâ ile anahtarı ve kitapçık eşlemesini öner</span>
+            </div>
+        </section>
+        <div class="alert alert-info small d-flex gap-2 align-items-center"><i class="bi bi-magic"></i><span>Cevap anahtarı optik dosyasındaki anahtar satırlarından otomatik getirildi. Kontrol edip onaylayın.</span></div>
+        @foreach (var (harf, anahtar) in new[] { ("A", anahtarA), ("B", anahtarB) })
+        {
+            <section class="kart mb-4" id="t-kitapcik-@harf">
+                <div class="kart-baslik d-flex align-items-center gap-2"><span class="kitapcik-harfi">@harf</span><span class="me-auto">@harf kitapçığı</span></div>
+                <div class="p-4">
+                    <label class="form-label">Doğru cevaplar</label>
+                    <input class="form-control font-monospace cevap-girdisi" value="@anahtar" disabled aria-label="@harf kitapçığı anahtarı" />
+                    @if (harf == "A")
+                    {
+                        <div class="sik-izgarasi mt-3">
+                            @for (var b = 0; b < anahtar.Length; b += 10)
+                            {
+                                <div class="soru-blogu">
+                                    @for (var i = b; i < Math.Min(b + 10, anahtar.Length); i++)
+                                    {
+                                        <div class="sik-satiri"><span class="sik-no">@(i + 1)</span>@foreach (var s in "ABCDE") { <span class="sik d-inline-grid align-items-center justify-content-center @(anahtar[i] == s ? "secili" : "")">@s</span> }</div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="mt-3" id="t-b-esleme">
+                            <label class="form-label">Soruların A kitapçığındaki karşılığı</label>
+                            <div class="input-group">
+                                <input class="form-control font-monospace" value="25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1" disabled aria-label="B soru sırası" />
+                                <span class="btn btn-outline-secondary"><i class="bi bi-clipboard me-1"></i>Tablodan yapıştır</span>
+                                <span class="btn btn-outline-secondary">Aynı sıra</span>
+                                <span class="btn btn-outline-secondary">Ters sıra</span>
+                            </div>
+                            <div class="small mt-2 mb-2">Eşleme tablosu <span class="text-success">· doğru şıklar tutarlı</span></div>
+                            <div class="esleme-izgarasi">
+                                @for (var b = 0; b < anahtar.Length; b += 10)
+                                {
+                                    <div class="soru-blogu">
+                                        @for (var i = b; i < Math.Min(b + 10, anahtar.Length); i++)
+                                        {
+                                            <span class="esleme-hucresi"><span class="sik-no">@(i + 1)</span><span class="esleme-harf">@anahtarA[i]</span><i class="bi bi-arrow-right text-body-secondary"></i><select class="form-select form-select-sm" disabled aria-label="Karşılık"><option>B @(25 - i) (@anahtar[24 - i])</option></select></span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+        <div class="kart p-3 mb-3" id="t-anahtar-onay">
+            <div class="form-check mb-0"><input class="form-check-input" type="checkbox" checked disabled id="t-onay-kutusu" /><label class="form-check-label fw-semibold" for="t-onay-kutusu">Cevap anahtarını ve kitapçık eşlemesini kontrol ettim, onaylıyorum.</label></div>
+            <div class="small text-body-secondary mt-1 ms-4">Kaynak: Optik anahtar satırı. Onaylamadan değerlendirme başlamaz; anahtarda değişiklik yaparsanız yeniden onaylamanız gerekir.</div>
+        </div>
+        <div class="d-flex justify-content-end"><span class="btn btn-primary">Onayla ve devam et <i class="bi bi-arrow-right ms-1"></i></span></div>
+    </section>
+
+    @* ================= 3) Eşleştirme ================= *@
+    <section data-ekran="eslestirme" data-kullanici="hoca" hidden>
+        @{ Sihirbaz(3); }
+        <div class="sayac-izgara mb-4" id="t-eslestirme-sayac">
+            <div class="kart sayac"><span class="sayac-deger text-success">29</span><span class="sayac-etiket">Numarası birebir eşleşen</span></div>
+            <div class="kart sayac"><span class="sayac-deger text-warning-emphasis">2</span><span class="sayac-etiket">Önerilen (kontrol edin)</span></div>
+            <div class="kart sayac"><span class="sayac-deger text-danger">0</span><span class="sayac-etiket">Listede karşılığı yok</span></div>
+            <div class="kart sayac"><span class="sayac-deger">1</span><span class="sayac-etiket">Optikte yok (girmedi)</span></div>
+        </div>
+        <section class="kart mb-4" id="t-eslestirme-kontrol">
+            <div class="kart-baslik">Kontrol gereken satırlar</div>
+            <table class="table tablo align-middle mb-0">
+                <thead><tr><th>Optik satırı</th><th>Neden</th><th>Eşleştirilecek öğrenci</th></tr></thead>
+                <tbody>
+                    <tr><td><span class="font-monospace">2211030 3</span> AYŞE YILDIZ</td><td class="small text-body-secondary">Numaranın bir hanesi okunamadı; ad aynı</td><td><select class="form-select form-select-sm" disabled aria-label="Öğrenci"><option>221103005 · Ayşe Yıldız</option></select></td></tr>
+                    <tr><td><span class="font-monospace">221113002</span> MEHMET DEMİR</td><td class="small text-body-secondary">Numara bir hane farklı; ad aynı</td><td><select class="form-select form-select-sm" disabled aria-label="Öğrenci"><option>221103002 · Mehmet Demir</option></select></td></tr>
+                </tbody>
+            </table>
+        </section>
+        <section class="kart mb-4">
+            <div class="kart-baslik">Optik dosyasında olmayan öğrenciler <span class="fw-normal text-body-secondary small">— sınava girmedi sayılacak</span></div>
+            <ul class="liste"><li><span class="font-monospace me-3">221103006</span>Can Arslan</li></ul>
+        </section>
+    </section>
+
+    @* ================= 4) Puanlar ================= *@
+    <section data-ekran="puanlar" data-kullanici="hoca" hidden>
+        @{ Sihirbaz(4); }
+        <section class="kart mb-4" id="t-puanlar">
+            <div class="kart-baslik d-flex flex-wrap align-items-center gap-2"><span class="me-auto">Öğrenci puanları</span><span class="small text-body-secondary fw-normal">25 soru × 4 puan · İtiraz veya düzeltme varsa "Düzeltilmiş puan" sütununa yazın</span></div>
+            <table class="table tablo align-middle mb-0">
+                <thead><tr><th>Numara</th><th>Ad soyad</th><th>Kit.</th><th class="text-center">D / Y / B</th><th class="text-end">Hesaplanan</th><th style="width: 160px">Düzeltilmiş puan</th></tr></thead>
+                <tbody>
+                @foreach (var o in ogrenciler)
+                {
+                    <tr><td class="font-monospace">@o.No</td><td>@o.Ad</td><td>@o.Kit</td><td class="text-center">@o.D / @o.Y / @o.B</td><td class="text-end">@o.Vize</td>
+                        <td><input class="form-control form-control-sm" value="@(o.No == "221103002" ? "80" : "")" disabled aria-label="Düzeltilmiş puan" /></td></tr>
+                }
+                <tr class="pasif-satir"><td class="font-monospace">221103006</td><td>Can Arslan</td><td>—</td><td colspan="3" class="small text-body-secondary">Sınava girmedi</td></tr>
+                </tbody>
+            </table>
+            <div class="p-3 border-top" id="t-gerekce">
+                <label class="form-label small mb-1">Düzeltme gerekçesi <span class="text-danger">*</span></label>
+                <input class="form-control form-control-sm" value="7. sorunun anahtarı hatalı girilmişti; öğrencinin itirazı üzerine düzeltildi." disabled aria-label="Gerekçe" />
+            </div>
+        </section>
+    </section>
+
+    @* ================= 5) Öğrenme çıktıları eşleşmesi ================= *@
+    <section data-ekran="ciktilar" data-kullanici="hoca" hidden>
+        @{ Sihirbaz(5); }
+        <div id="t-matris">
+        <section class="kart mb-4">
+            <div class="kart-baslik d-flex flex-wrap align-items-center gap-2"><span class="me-auto">Hızlı giriş</span></div>
+            <div class="p-3 row g-2">
+                @foreach (var (kod, aralik) in new[] { ("ÖÇ1", "1-6"), ("ÖÇ2", "7-10"), ("ÖÇ3", "11-18"), ("ÖÇ4", "19-25") })
+                {
+                    <div class="col-6 col-md-3"><div class="input-group input-group-sm"><span class="input-group-text">@kod</span><input class="form-control" value="@aralik" disabled aria-label="@kod soruları" /></div></div>
+                }
+            </div>
+        </section>
+        <section class="kart mb-0">
+            <table class="table tablo align-middle mb-0 cikti-matrisi">
+                <thead><tr><th>Soru</th>@foreach (var (kod, _) in ciktilar) { <th class="text-center">@kod</th> }</tr></thead>
+                <tbody>
+                @for (var s = 9; s <= 14; s++)
+                {
+                    var secili = s <= 10 ? 1 : 2;
+                    <tr><td><strong>@(s).</strong> <span class="small text-body-secondary">4 puan</span></td>
+                        @for (var c = 0; c < 4; c++) { <td class="text-center"><input type="checkbox" class="form-check-input" checked="@(c == secili || (s == 12 && c == 1))" disabled aria-label="eşleşme" /></td> }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </section>
+        </div>
+    </section>
+
+    @* ================= Sonuçlar ================= *@
+    <section data-ekran="sonuclar" data-kullanici="hoca" hidden>
+        <div class="sayfa-baslik"><div><span class="geri-baglanti"><i class="bi bi-arrow-left"></i> 3301354</span><h1 class="h4 mb-1">Vize sınavı sonuçları</h1></div></div>
+        <div class="bilgi-seridi mb-4"><i class="bi bi-bar-chart-line"></i><span><strong>Ayrıntılı analiz:</strong> puan dağılımı, soru güçlüğü ve ayırt ediciliği, öğrenme çıktısı başarısı</span><i class="bi bi-chevron-right ms-auto"></i></div>
+        <section class="kart mb-4" id="t-sonuclar">
+            <div class="kart-baslik d-flex align-items-center gap-2"><span class="me-auto">Öğrenci puanları</span>
+                <span class="btn btn-sm btn-outline-primary text-nowrap" id="t-obis-dosyasi"><i class="bi bi-file-earmark-excel me-1"></i>OBİS not dosyası</span></div>
+            <table class="table tablo align-middle mb-0">
+                <thead><tr><th>Numara</th><th>Ad soyad</th><th>Kit.</th><th class="text-center">D / Y / B</th><th class="text-end">Puan</th></tr></thead>
+                <tbody>
+                @foreach (var o in ogrenciler)
+                {
+                    <tr><td class="font-monospace">@o.No</td><td>@o.Ad</td><td>@o.Kit</td><td class="text-center">@o.D / @o.Y / @o.B</td>
+                        <td class="text-end fw-semibold">@VizeSon(o) @if (o.No == "221103002") { <span class="badge text-bg-warning ms-1">düzeltildi</span> }</td></tr>
+                }
+                </tbody>
+            </table>
+        </section>
+        <section class="kart mb-4" id="t-not-degisiklikleri">
+            <div class="kart-baslik d-flex align-items-center gap-2"><i class="bi bi-clock-history text-body-secondary"></i><span class="me-auto">Not değişiklikleri</span><span class="small text-body-secondary fw-normal">1 kayıt</span></div>
+            <table class="table tablo align-middle mb-0 small">
+                <thead><tr><th>Tarih</th><th>Öğrenci</th><th class="text-end">Eski</th><th class="text-end">Yeni</th><th>Gerekçe</th><th>Yapan</th></tr></thead>
+                <tbody><tr><td>14.11.2026 10:42</td><td>221103002 Mehmet Demir</td><td class="text-end">76</td><td class="text-end">80</td><td>7. sorunun anahtarı hatalı girilmişti; öğrencinin itirazı üzerine düzeltildi.</td><td>Ali Örnek</td></tr></tbody>
+            </table>
+        </section>
+    </section>
+
+    @* ================= Analiz ================= *@
+    <section data-ekran="analiz" data-kullanici="hoca" hidden>
+        <div class="sayfa-baslik"><div><span class="geri-baglanti"><i class="bi bi-arrow-left"></i> Sonuçlar</span><h1 class="h4 mb-1">Vize sınavı analizi</h1><p class="text-body-secondary mb-0">3301354 Veri Yapıları ve Uygulamaları · Çoktan seçmeli</p></div></div>
+        <div class="sayac-izgara mb-4" id="t-istatistik">
+            <div class="kart sayac"><span class="sayac-deger">31</span><span class="sayac-etiket">Katılan</span><span class="sayac-not">1 girmedi</span></div>
+            <div class="kart sayac"><span class="sayac-deger">60,6</span><span class="sayac-etiket">Ortalama</span></div>
+            <div class="kart sayac"><span class="sayac-deger">64,0</span><span class="sayac-etiket">Medyan</span></div>
+            <div class="kart sayac"><span class="sayac-deger">15,8</span><span class="sayac-etiket">Standart sapma</span></div>
+            <div class="kart sayac"><span class="sayac-deger">24–92</span><span class="sayac-etiket">En düşük – en yüksek</span></div>
+        </div>
+        <section class="kart mb-4" id="t-bulgular">
+            <div class="kart-baslik"><i class="bi bi-lightbulb me-2 text-body-secondary"></i>Öne çıkanlar</div>
+            <ul class="bulgu-listesi">
+                <li>ÖÇ3 (Ağaç ve graf yapılarını problem çözümünde uygular) başarısı %38,6 ile %60 eşiğinin altında; özellikle 11–15. sorular düşük. Bu konuda ek uygulama ve soru çözümü yapılması önerilir.</li>
+                <li>12. soruda yanlış yapanların %70'i aynı şıkkı (B) işaretledi; bu çeldirici gözden geçirilmeli.</li>
+                <li>Ayırt ediciliği zayıf (D &lt; 0,20) 2 soru var: 1, 22. Bu sorular bilen ile bilmeyeni ayırmıyor.</li>
+            </ul>
+        </section>
+        <section class="kart mb-4" id="t-rapor">
+            <div class="kart-baslik d-flex flex-wrap align-items-center gap-2"><i class="bi bi-file-earmark-richtext text-body-secondary"></i><span class="me-auto">Sınav raporu</span><span class="badge text-bg-secondary">Taslak</span></div>
+            <div class="p-4">
+                <div class="small fw-semibold mb-1">Genel değerlendirme <span class="badge text-bg-light border fw-normal">Yapay zekâ taslağı · düzenlendi</span></div>
+                <p class="small mb-3">Sınavın genel ortalaması 60,6. Öğrenciler ağaç ve graf yapılarında (ÖÇ3) zorlandı; 11–15. sorular düşük kaldı. Sonraki dönemde bu konuya ek uygulama saati ayrılacak…</p>
+                <div class="d-flex flex-wrap align-items-end gap-2">
+                    <span class="small">Örnek kâğıt: yüksek <strong>3</strong> · orta <strong>3</strong> · düşük <strong>3</strong></span>
+                    <span class="btn btn-sm btn-outline-primary"><i class="bi bi-printer me-1"></i>Raporu aç / PDF</span>
+                    <span class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-excel me-1"></i>Örnek kâğıtlar (Excel)</span>
+                    <span class="btn btn-sm btn-primary ms-auto"><i class="bi bi-send me-1"></i>Bölüm Başkanlığına Gönder</span>
+                </div>
+            </div>
+        </section>
+        <section class="kart mb-4" id="t-oc-basarisi">
+            <div class="kart-baslik d-flex align-items-center"><span class="me-auto">Öğrenme çıktısı başarısı</span><span class="small fw-normal text-body-secondary">Eşik %60 (kesikli çizgi)</span></div>
+            <div class="p-4 tanitim-cubuklar">
+                @foreach (var (kod, oran) in new[] { ("ÖÇ1", 74.8), ("ÖÇ2", 67.3), ("ÖÇ3", 38.6), ("ÖÇ4", 60.2) })
+                {
+                    <div class="tanitim-cubuk-satiri"><span class="fw-semibold">@kod</span>
+                        <span class="tanitim-cubuk-yolu"><span class="tanitim-cubuk @(oran < 60 ? "yetersiz" : "")" style="width: @(oran.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span><span class="tanitim-esik" style="left: 60%"></span></span>
+                        <span class="small text-nowrap">%@oran.ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))</span>
+                        <span class="durum @(oran < 60 ? "durum-kritik" : "durum-iyi")"><i class="bi @(oran < 60 ? "bi-x-circle-fill" : "bi-check-circle-fill")"></i>@(oran < 60 ? "Yetersiz" : "Yeterli")</span></div>
+                }
+            </div>
+        </section>
+        <section class="kart mb-4" id="t-soru-analizi">
+            <div class="kart-baslik d-flex flex-wrap align-items-center gap-2"><span class="me-auto">Soru analizi</span><span class="small fw-normal text-body-secondary">p: güçlük (doğru oranı) · D: ayırt edicilik (üst %27 − alt %27)</span></div>
+            <div class="tanitim-sutunlar px-4 pt-3">
+                @for (var i = 0; i < soruBasarisi.Length; i++)
+                {
+                    <span class="tanitim-sutun @(soruBasarisi[i] < 45 ? "yetersiz" : "")" style="height: @(soruBasarisi[i])%" title="@(i + 1). soru %@soruBasarisi[i]"></span>
+                }
+            </div>
+            <table class="table tablo align-middle mb-0 border-top">
+                <thead><tr><th>Soru</th><th>ÖÇ</th><th class="text-end">Ort. puan</th><th>Güçlük (p)</th><th>Ayırt edicilik (D)</th><th>Şık dağılımı</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var (no, oc, ort, p, py, d, dy, dagilim, dogru, uyari) in new[]
+                {
+                    (1, "ÖÇ1", "3,60", "0,90", "Çok kolay", "0,12", "Zayıf", new[] { ("A", 28), ("B", 1), ("C", 1), ("D", 0), ("E", 1) }, "A", true),
+                    (7, "ÖÇ2", "2,80", "0,70", "Orta", "0,45", "Çok iyi", new[] { ("A", 2), ("B", 3), ("C", 2), ("D", 2), ("E", 22) }, "E", false),
+                    (12, "ÖÇ3", "1,04", "0,26", "Zor", "0,38", "İyi", new[] { ("A", 1), ("B", 16), ("C", 3), ("D", 8), ("E", 3) }, "D", true),
+                })
+                {
+                    <tr><td class="fw-semibold">@no</td><td>@oc</td><td class="text-end">@ort / 4</td><td class="text-nowrap">@p <span class="small text-body-secondary">@py</span></td><td class="text-nowrap">@d <span class="small text-body-secondary">@dy</span></td>
+                        <td class="text-nowrap small">@foreach (var (sik, sayi) in dagilim) { <span class="sik-sayisi @(sik == dogru ? "dogru" : "")">@sik @sayi</span> }</td>
+                        <td>@if (uyari) { <i class="bi bi-exclamation-triangle-fill text-warning-emphasis"></i> }</td></tr>
+                }
+                </tbody>
+            </table>
+        </section>
+    </section>
+
+    @* ================= Açık uçlu sınav ================= *@
+    <section data-ekran="acikuclu" data-kullanici="hoca" hidden>
+        <div class="sayfa-baslik"><div><span class="geri-baglanti"><i class="bi bi-arrow-left"></i> 3301354</span><h1 class="h4 mb-1">Final sınavı</h1><p class="text-body-secondary mb-0">3301354 Veri Yapıları ve Uygulamaları · Açık uçlu</p></div></div>
+        <ol class="adim-gostergesi"><li class="tamam"><span class="adim-ic"><span class="adim-no">✓</span><span class="adim-ad">Sorular</span></span></li><li class="aktif"><span class="adim-ic"><span class="adim-no">2</span><span class="adim-ad">Puan girişi</span></span></li><li><span class="adim-ic"><span class="adim-no">3</span><span class="adim-ad">Öğrenme çıktıları</span></span></li></ol>
+        <div class="kart p-3 mb-3 small d-flex flex-wrap align-items-center gap-2"><i class="bi bi-file-earmark-text text-body-secondary"></i>Soru kitapçığı: <span class="text-primary">final-sorulari.pdf</span><span class="text-body-secondary">· Sorular adımında yüklendi; raporla birlikte saklanır</span></div>
+        <div class="kart p-3 mb-4" id="t-excel">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="fw-medium me-auto"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Puanları Excel'den yükleyin</span>
+                <span class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1"></i>Şablonu indir</span>
+                <span class="btn btn-sm btn-primary">Yükle</span>
+            </div>
+            <p class="small text-body-secondary mb-0 mt-2">Şablonda sınıf listesi ve sorular hazır gelir; doldurup yüklemeniz yeterli. İsterseniz puanları aşağıya doğrudan yazın.</p>
+        </div>
+        <section class="kart mb-4" id="t-puan-girisi">
+            <table class="table tablo align-middle mb-0 puan-girisi-tablosu">
+                <thead><tr><th>Numara</th><th>Ad soyad</th>@for (var s = 1; s <= 5; s++) { <th class="text-center">S@(s) <span class="small text-body-secondary fw-normal">/20</span></th> }<th class="text-end">Toplam</th></tr></thead>
+                <tbody>
+                @foreach (var o in ogrenciler.Take(4))
+                {
+                    var parcalar = new[] { o.Final / 5 + 4, o.Final / 5 + 2, o.Final / 5, o.Final / 5 - 2, 0 };
+                    parcalar[4] = o.Final - parcalar.Take(4).Sum();
+                    <tr><td class="font-monospace">@o.No</td><td>@o.Ad</td>@foreach (var p in parcalar) { <td><input class="form-control form-control-sm text-center" value="@p" disabled aria-label="puan" /></td> }<td class="text-end fw-semibold">@o.Final</td></tr>
+                }
+                </tbody>
+            </table>
+        </section>
+    </section>
+
+    @* ================= Dönem sonu ================= *@
+    <section data-ekran="donemsonu" data-kullanici="hoca" hidden>
+        <div class="sayfa-baslik"><div><span class="geri-baglanti"><i class="bi bi-arrow-left"></i> 3301354</span><h1 class="h4 mb-1">Dönem sonu notları</h1><p class="text-body-secondary mb-0">3301354 Veri Yapıları ve Uygulamaları · 2026-2027 Güz</p></div>
+            <span class="btn btn-primary" id="t-obis-aktar"><i class="bi bi-box-arrow-up-right me-1"></i>OBİS için dışa aktar</span></div>
+        <div class="bilgi-seridi mb-4" id="t-kesinlestir">
+            <i class="bi bi-unlock"></i>
+            <span>Notlar ve ÖÇ analizleri son hâlini aldıysa dönemi kesinleştirin. Kesinleşince ders salt okunur olur ve verilen raporlar sonradan değişmez.</span>
+            <span class="btn btn-sm btn-outline-primary ms-auto text-nowrap"><i class="bi bi-lock me-1"></i>Dönemi kesinleştir</span>
+        </div>
+        <div class="bilgi-seridi mb-4"><i class="bi bi-check2-circle"></i><span>Son OBİS aktarımı: <strong>22.01.2027 15:10</strong> (Ali Örnek). Notlar aktarımdan bu yana değişmedi.</span></div>
+        <div class="row g-4 mb-4">
+            <div class="col-lg-5">
+                <section class="kart p-4 h-100" id="t-hesaplama">
+                    <h2 class="h6 mb-3">Hesaplama</h2>
+                    <p class="small mb-2">Başarı notu = Vize × %40 + (Final veya Bütünleme) × %60, en yakın tam sayıya yuvarlanır.</p>
+                    <ul class="small text-body-secondary mb-0 ps-3">
+                        <li>Bütünlemeye giren öğrencide bütünleme notu finalin yerine geçer.</li>
+                        <li>Final ve bütünlemeye girmeyen öğrenci FF alır.</li>
+                        <li>Harf notları Ölçme ve Değerlendirme Yönergesi Tablo 1'e göredir.</li>
+                    </ul>
+                </section>
+            </div>
+            <div class="col-lg-7">
+                <section class="kart h-100" id="t-harf-dagilimi">
+                    <div class="kart-baslik">Harf notu dağılımı</div>
+                    <div class="tanitim-sutunlar harf px-4 pt-3">
+                        @foreach (var (h, sayi) in new[] { ("AA", 3), ("BA", 5), ("BB", 6), ("CB", 7), ("CC", 5), ("DC", 3), ("FF", 3) })
+                        {
+                            <span class="tanitim-sutun @(h == "FF" ? "yetersiz" : "")" style="height: @(sayi * 13)%"><span>@h</span></span>
+                        }
+                    </div>
+                </section>
+            </div>
+        </div>
+        <section class="kart mb-4" id="t-donem-tablosu">
+            <table class="table tablo align-middle mb-0">
+                <thead><tr><th>Numara</th><th>Ad soyad</th><th>Öğr.</th><th class="text-end">Vize</th><th class="text-end">Final</th><th class="text-end">Büt.</th><th class="text-end">Başarı notu</th><th>Harf</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var o in ogrenciler)
+                {
+                    var n = Hbn(VizeSon(o), o.But ?? o.Final);
+                    <tr><td class="font-monospace">@o.No</td><td>@o.Ad</td><td class="small">@o.Ogr</td><td class="text-end">@VizeSon(o)</td><td class="text-end">@o.Final</td><td class="text-end">@(o.But?.ToString() ?? "—")</td>
+                        <td class="text-end fw-semibold">@n</td><td><span class="harf-notu harf-@Harf(n)">@Harf(n)</span></td><td class="small text-body-secondary">@(o.But != null ? "Bütünleme notu kullanıldı" : "")</td></tr>
+                }
+                </tbody>
+            </table>
+        </section>
+    </section>
+
+    @* ================= Bölüm başkanlığı: Bologna'dan ders aktarımı ve gelen raporlar ================= *@
+    <section data-ekran="onay" data-kullanici="baskan" hidden>
+        <div class="sayfa-baslik"><div><h1 class="h4 mb-1">Bologna'dan ders aktar</h1><p class="text-body-secondary mb-0">Bilgisayar Mühendisliği · Bologna ders planı</p></div></div>
+        <section class="kart mb-4" id="t-bologna-ders">
+            <div class="kart-baslik">68 ders · 65 yeni · 2 değişmiş · 1 güncel</div>
+            <ul class="liste">
+                <li><span class="ders-kodu">3301151</span><span class="me-auto">Matematik-1 <span class="small text-body-secondary">· 1. sınıf güz · Zorunlu · 6 AKTS</span></span><span class="badge text-bg-primary">Yeni</span></li>
+                <li><span class="ders-kodu">3301354</span><span class="me-auto">Veri Yapıları ve Uygulamaları <span class="small text-body-secondary">· 2. sınıf güz · Zorunlu · 4 AKTS</span></span><span class="badge text-bg-warning">Değişmiş</span></li>
+                <li><span class="ders-kodu">3301651</span><span class="me-auto">Yapay Zekâ <span class="small text-body-secondary">· 4. sınıf güz · Seçmeli · 5 AKTS</span></span><span class="badge text-bg-success">Güncel</span></li>
+            </ul>
+            <div class="p-3 border-top d-flex gap-2"><span class="small text-body-secondary me-auto">Seçilen dersler kataloğa eklenir, dönemde açılır, öğrenme çıktıları getirilir; koordinatör sistemde varsa eğitmen olarak atanır.</span><span class="btn btn-primary">Seçilenleri aktar</span></div>
+        </section>
+        <h2 class="h6 bolum-baslik"><i class="bi bi-inbox me-2"></i>Gelen raporlar</h2>
+        <section class="kart" id="t-gelen-raporlar">
+            <ul class="liste">
+                <li><span class="ders-kodu">3301354</span><span class="me-auto">Veri Yapıları ve Uygulamaları · Vize <span class="small text-body-secondary">· Dr. Öğr. Üyesi Ali Örnek</span></span><span class="badge text-bg-primary">Gönderildi</span><span class="btn btn-sm btn-outline-primary">İncele</span></li>
+                <li><span class="ders-kodu">3301651</span><span class="me-auto">Yapay Zekâ · Vize <span class="small text-body-secondary">· Dr. Öğr. Üyesi Can Örnek</span></span><span class="badge text-bg-warning">Revizyon istendi</span><span class="btn btn-sm btn-outline-primary">İncele</span></li>
+            </ul>
+        </section>
+    </section>
+
+    @* ================= Dekanlık ================= *@
+    <section data-ekran="optikform" data-kullanici="dekan" hidden>
+        <div class="sayfa-baslik"><div><h1 class="h4 mb-1">Dekanlık</h1><p class="text-body-secondary mb-0">Teknoloji Fakültesi · bütün bölümler için geçerli kurallar</p></div></div>
+        <div class="row g-4" id="t-dekanlik">
+            <div class="col-md-6">
+                <section class="kart h-100">
+                    <div class="kart-baslik">Dönemler</div>
+                    <ul class="liste">
+                        <li><span class="me-auto"><strong>2026-2027 Güz</strong></span><span class="badge text-bg-success">Aktif</span></li>
+                        <li><span class="me-auto">2025-2026 Bahar</span><span class="badge text-bg-secondary">Kapalı · arşiv</span></li>
+                    </ul>
+                </section>
+            </div>
+            <div class="col-md-6">
+                <section class="kart h-100">
+                    <div class="kart-baslik">Not ve değerlendirme kuralları</div>
+                    <div class="p-3 small">Yarıyıl içi <strong>%40</strong> · yarıyıl sonu <strong>%60</strong> · ÖÇ sağlandı eşiği <strong>%60</strong> · bonus en fazla <strong>10</strong> puan<br />
+                        <span class="text-body-secondary">AA 88–100 · BA 80–87 · BB 73–79 · CB 66–72 · CC 60–65 · DC 50–59 · FF 0–49</span></div>
+                </section>
+            </div>
+            <div class="col-12">
+                <section class="kart">
+                    <div class="kart-baslik d-flex align-items-center gap-2"><span class="me-auto">Optik form ana şablonu</span><span class="badge text-bg-success">Yürürlükte</span></div>
+                    <div class="p-4">
+                        <div class="optik-serit">
+                            <span class="optik-alan alan-numara"><span class="optik-alan-ad">Numara</span><span class="optik-alan-konum">1–9</span></span>
+                            <span class="optik-alan alan-tur"><span class="optik-alan-ad">Tür</span><span class="optik-alan-konum">19</span></span>
+                            <span class="optik-alan alan-kitapcik"><span class="optik-alan-ad">Kitapçık</span><span class="optik-alan-konum">21</span></span>
+                            <span class="optik-alan alan-ad"><span class="optik-alan-ad">Ad soyad</span><span class="optik-alan-konum">22–41</span></span>
+                            <span class="optik-alan alan-cevap"><span class="optik-alan-ad">Cevaplar</span><span class="optik-alan-konum">43–142</span></span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </section>
+
+    @* ================= İşlem kayıtları ================= *@
+    <section data-ekran="kayitlar" data-kullanici="dekan" hidden>
+        <div class="sayfa-baslik"><div><h1 class="h4 mb-1">İşlem kayıtları</h1><p class="text-body-secondary mb-0">Yetkinize göre fakültedeki kullanıcıların ve derslerin işlemleri; her kayıt işlemi yapan kişinin kendi kimliğiyle tutulur.</p></div>
+            <span class="btn btn-outline-primary"><i class="bi bi-file-earmark-excel me-1"></i>Excel olarak indir</span></div>
+        <section class="kart mb-4" id="t-islem-kayitlari">
+            <div class="p-3 d-flex flex-wrap gap-2 border-bottom small"><span class="btn btn-sm btn-outline-secondary">Tarih aralığı</span><span class="btn btn-sm btn-outline-secondary">Kullanıcı</span><span class="btn btn-sm btn-outline-secondary">Ders</span><span class="btn btn-sm btn-outline-secondary">İşlem türü</span></div>
+            <table class="table tablo align-middle mb-0 small">
+                <thead><tr><th>Tarih</th><th>Kullanıcı</th><th>İşlem</th><th>Ders</th><th>Önceki → yeni</th></tr></thead>
+                <tbody>
+                    <tr><td class="text-nowrap">14.12.2026 10:42</td><td class="text-nowrap">Arş. Gör. Deniz Örnek</td><td>Puan düzeltildi</td><td>3301354</td><td>221103014: 52 → 60 <span class="text-body-secondary">(itiraz)</span></td></tr>
+                    <tr><td class="text-nowrap">14.12.2026 10:30</td><td class="text-nowrap">Dr. Öğr. Üyesi Ali Örnek</td><td>Cevap anahtarı onaylandı</td><td>3301354</td><td>kaynak: optik anahtar satırı</td></tr>
+                    <tr><td class="text-nowrap">14.12.2026 09:58</td><td class="text-nowrap">Dr. Öğr. Üyesi Ali Örnek</td><td>Bileşen puanları ve bonuslar kaydedildi</td><td>3301354</td><td>221103007 · Bonus: — → 5</td></tr>
+                    <tr><td class="text-nowrap">14.12.2026 09:12</td><td class="text-nowrap">Doç. Dr. Ayşe Örnek</td><td>Kullanıcı oluşturuldu</td><td>—</td><td>can.ornek@@selcuk.edu.tr (Öğretim Elemanı)</td></tr>
+                    <tr><td class="text-nowrap">14.12.2026 09:05</td><td class="text-nowrap">—</td><td>Hatalı giriş denemesi</td><td>—</td><td>Kayıtlı olmayan e-posta · IP 10.0.0.4</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </section>
+
+    @* ================= Bilgi İşlem ================= *@
+    <section data-ekran="yonetim" data-kullanici="yonetici" hidden>
+        <div class="yonetim">
+            <nav class="yonetim-menu kart" id="t-yonetim-menu">
+                <div class="yonetim-menu-baslik">Yönetim</div>
+                <a class="active"><i class="bi bi-speedometer2"></i>Genel bakış</a>
+                <div class="yonetim-menu-grup">Bilgi işlem</div>
+                <a><i class="bi bi-building"></i>Fakülteler</a>
+                <a><i class="bi bi-stars"></i>Yapay zekâ servisi</a>
+                <div class="yonetim-menu-grup">Hesaplar ve kayıtlar</div>
+                <a><i class="bi bi-people"></i>Kullanıcılar</a>
+                <a><i class="bi bi-person-lock"></i>Şifre talepleri</a>
+                <a><i class="bi bi-journal-text"></i>İşlem kayıtları</a>
+            </nav>
+            <section class="yonetim-icerik">
+                <div class="sayfa-baslik"><div><h1 class="h4 mb-1">Yapay zekâ servisi</h1><p class="text-body-secondary mb-0">Google Gemini · anahtar şifreli saklanır, kaynak kodda ve GitHub'da bulunmaz</p></div></div>
+                <div class="kart p-4" id="t-yapay-zeka">
+                    <div class="d-flex align-items-center gap-2 mb-3"><span class="badge text-bg-success">Tanımlı</span><span class="small text-body-secondary">Model: gemini-3.5-flash-lite · anahtar şifreli kayıtlı, ekranda gösterilmez</span></div>
+                    <div class="d-flex gap-2"><span class="btn btn-outline-primary">Bağlantıyı dene</span><span class="btn btn-outline-danger">Anahtarı sil</span></div>
+                    <p class="small text-body-secondary mt-3 mb-0">Servis kapalıyken cevap anahtarı, kitapçık eşlemesi ve genel değerlendirme elle yapılır; hiçbir işlem yapay zekâya bağlı değildir.</p>
+                </div>
+            </section>
+        </div>
+    </section>
+
+    </main>
+
+    <script src="~/js/tur.js" asp-append-version="true"></script>
+</body>
+</html>

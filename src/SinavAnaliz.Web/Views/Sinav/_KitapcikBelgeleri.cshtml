@@ -1,0 +1,40 @@
+@using SinavAnaliz.Services.Dosya
+@model (int SinavId, List<KitapcikBelgesiVM> Belgeler, bool TekKitapcik)
+@* Soru kitapçığı belgelerinin listesi ve yükleme formu (çoktan seçmelide cevap anahtarı, açık uçluda sorular adımı). *@
+@if (Model.Belgeler.Count > 0)
+{
+    <ul class="list-unstyled mb-3">
+        @foreach (var b in Model.Belgeler)
+        {
+            <li class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="kitapcik-harfi">@b.Kitapcik</span>
+                <a asp-action="Kitapcik" asp-route-id="@Model.SinavId" asp-route-kitapcik="@b.Kitapcik" target="_blank">@b.DosyaAdi</a>
+                <span class="small text-body-secondary">@(b.Boyut / 1024) KB · @b.YuklemeTarihi.ToString("dd.MM.yyyy HH:mm")</span>
+                <form asp-action="KitapcikSil" asp-route-id="@Model.SinavId" method="post" class="d-inline" onsubmit="return confirm('@b.Kitapcik kitapçığının belgesi silinsin mi?@(Model.TekKitapcik ? "" : " Kayıtlı cevap anahtarı değişmez.")')">
+                    <input type="hidden" name="kitapcik" value="@b.Kitapcik" />
+                    <button class="btn btn-sm btn-link text-danger p-0">Sil</button>
+                </form>
+            </li>
+        }
+    </ul>
+}
+<form asp-action="KitapcikYukle" asp-route-id="@Model.SinavId" method="post" enctype="multipart/form-data" class="d-flex flex-wrap align-items-end gap-2">
+    @if (Model.TekKitapcik)
+    {
+        <input type="hidden" name="kitapcik" value="A" />
+    }
+    else
+    {
+        <div>
+            <label class="form-label small mb-1" for="belge-kitapcik">Kitapçık</label>
+            <select id="belge-kitapcik" name="kitapcik" class="form-select form-select-sm">
+                @foreach (var h in new[] { "A", "B", "C", "D" }) { <option>@h</option> }
+            </select>
+        </div>
+    }
+    <div class="flex-grow-1" style="max-width:26rem">
+        <label class="form-label small mb-1" for="belge-dosya">Belge</label>
+        <input id="belge-dosya" name="dosya" type="file" accept="@BelgeMetni.Uzantilar" class="form-control form-control-sm" required />
+    </div>
+    <button class="btn btn-sm btn-outline-primary"><i class="bi bi-upload me-1"></i>Yükle</button>
+</form>

@@ -1,0 +1,23 @@
+@model SifremiUnuttumVM
+@{
+    ViewData["Title"] = "Şifremi unuttum";
+    Layout = "_HesapLayout";
+}
+<h2 class="h5 mb-2">Şifremi unuttum</h2>
+<p class="text-body-secondary small mb-4">
+    Talebiniz bölüm başkanınızın onayına gönderilir. Onaylandıktan sonra size verilen kodla
+    yeni şifrenizi kendiniz belirlersiniz.
+</p>
+
+<form asp-action="SifremiUnuttum" method="post" novalidate>
+    <div class="mb-4">
+        <label asp-for="Eposta" class="form-label"></label>
+        <input asp-for="Eposta" class="form-control" autocomplete="username" autofocus />
+        <span asp-validation-for="Eposta" class="invalid-feedback d-block"></span>
+    </div>
+    <button type="submit" class="btn btn-primary w-100">Talep oluştur</button>
+</form>
+
+<div class="text-center mt-3 small"><a asp-action="Giris"><i class="bi bi-arrow-left me-1"></i>Girişe dön</a></div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

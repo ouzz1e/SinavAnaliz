@@ -1,0 +1,175 @@
+@model CiktilarAdimiVM
+@{
+    ViewData["Title"] = $"{Model.Baslik.DersKodu} {Model.Baslik.TurAdi} · Öğrenme çıktıları";
+    var donus = Url.Action("Ciktilar", new { id = Model.Baslik.SinavId });
+}
+<partial name="_SinavBasligi" model="Model.Baslik" />
+
+@if (Model.Ciktilar.Count == 0)
+{
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <form asp-controller="OgrenmeCiktisi" asp-action="Ekle" method="post" class="kart p-4">
+                <input type="hidden" name="acilisId" value="@Model.Baslik.AcilisId" />
+                <input type="hidden" name="donusAdresi" value="@donus" />
+                <h2 class="h6 mb-1">Bu ders için öğrenme çıktısı tanımlanmamış</h2>
+                <p class="small text-body-secondary mb-3">Bologna ders bilgi paketindeki çıktıları her satıra bir tane olacak şekilde yapıştırın. "ÖÇ1:" gibi önekler otomatik atılır.</p>
+                <textarea name="metin" rows="6" class="form-control mb-3" aria-label="Öğrenme çıktıları"
+                          placeholder="ÖÇ1: Temel veri yapılarını tanımlar&#10;ÖÇ2: Algoritmaların karmaşıklığını analiz eder&#10;…"></textarea>
+                <button class="btn btn-primary">Çıktıları ekle</button>
+            </form>
+        </div>
+        @if (Model.OncekiDonem is { } onceki)
+        {
+            <div class="col-lg-5">
+                <form asp-controller="OgrenmeCiktisi" asp-action="Kopyala" method="post" class="kart p-4">
+                    <input type="hidden" name="acilisId" value="@Model.Baslik.AcilisId" />
+                    <input type="hidden" name="donusAdresi" value="@donus" />
+                    <h2 class="h6 mb-1">@onceki.DonemAdi döneminden kopyala</h2>
+                    <ol class="small text-body-secondary ps-3 mb-3">
+                        @foreach (var c in onceki.Ciktilar) { <li>@c</li> }
+                    </ol>
+                    <button class="btn btn-outline-primary w-100"><i class="bi bi-copy me-1"></i>Bu çıktıları kullan</button>
+                </form>
+            </div>
+        }
+    </div>
+}
+else
+{
+    @if (Model.YapayZekaOnerisi)
+    {
+        <div class="alert alert-warning small" role="status">
+            <strong><i class="bi bi-stars me-1"></i>Yapay zekâ önerisi — henüz kaydedilmedi.</strong>
+            Kutular öneriye göre işaretlendi. Her soruyu kontrol edip gerekirse değiştirin; "Kaydet" dediğinizde eşleştirme sizin onayınızla geçerli olur.
+            @if (Model.YapayZekaNotlari.Count > 0) { <ul class="mb-0 mt-2">@foreach (var n in Model.YapayZekaNotlari) { <li>@n</li> }</ul> }
+        </div>
+    }
+    <form asp-action="CiktiOner" asp-route-id="@Model.Baslik.SinavId" method="post" id="cikti-oner-formu"
+          onsubmit="const b = document.getElementById('cikti-oner'); b.disabled = true; b.lastChild.textContent = ' Öneriliyor…';"></form>
+    <form asp-action="Ciktilar" asp-route-id="@Model.Baslik.SinavId" method="post" id="cikti-formu">
+        <section class="kart mb-4">
+            <div class="kart-baslik d-flex flex-wrap align-items-center gap-2">
+                <span class="me-auto">Hangi soru hangi öğrenme çıktısını ölçüyor?</span>
+                <button type="submit" form="cikti-oner-formu" id="cikti-oner" class="btn btn-sm btn-outline-primary fw-normal" disabled="@(!Model.YapayZekaHazir)"
+                        title="@(Model.YapayZekaHazir ? "Soru kitapçığından ya da soru metinlerinden yapay zekâ önerisi" : "Yapay zekâ servisi tanımlı değil; eşleştirmeyi elle yapın")"
+                        onclick="return !document.querySelector('#cikti-formu input[name=secim]:checked') || confirm('İşaretli kutular yapay zekâ önerisiyle değiştirilsin mi? Kaydetmediğiniz sürece mevcut eşleştirme değişmez.')"><i class="bi bi-stars"></i> Yapay zekâ ile öner</button>
+                <a asp-controller="Ders" asp-action="Detay" asp-route-id="@Model.Baslik.AcilisId" asp-fragment="ogrenme-ciktilari" class="small fw-normal">Çıktıları düzenle</a>
+            </div>
+            <ul class="liste cikti-aciklamalari">
+                @foreach (var c in Model.Ciktilar)
+                {
+                    <li>
+                        <span class="cikti-kodu">@c.Kod</span>
+                        <span class="liste-metin @(c.Kaldirildi ? "text-body-secondary" : "")">@c.Aciklama</span>
+                        @if (c.Kaldirildi)
+                        {
+                            <span class="badge text-bg-light border" title="Yalnızca bu sınavdaki mevcut eşleşmeler duruyor; yeni soru bağlanamaz">Kullanımdan kaldırıldı</span>
+                        }
+                        else
+                        {
+                            <input class="form-control form-control-sm hizli-giris" placeholder="Sorular: 1-5, 9" aria-label="@c.Kod sorularını aralıkla gir"
+                                   data-hizli-giris="@c.Id" title="Aralık yazıp Enter'a basın; tablo güncellenir" />
+                        }
+                        <span class="small text-body-secondary text-nowrap cikti-sayaci" data-cikti-sayaci="@c.Id"></span>
+                    </li>
+                }
+            </ul>
+        </section>
+
+        <section class="kart mb-4">
+            <div class="table-responsive tablo-kaydirma">
+                <table class="table tablo align-middle mb-0 cikti-matrisi">
+                    <thead>
+                        <tr>
+                            <th>Soru</th>
+                            @foreach (var c in Model.Ciktilar)
+                            {
+                                <th class="text-center @(c.Kaldirildi ? "text-body-secondary" : "")" title="@(c.Kaldirildi ? "Kullanımdan kaldırıldı · " : "")@c.Aciklama">@c.Kod</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var s in Model.Sorular)
+                    {
+                        <tr data-soru-satiri="@s.No" class="@(s.Iptal ? "pasif-satir" : "")">
+                            <td class="text-nowrap">
+                                <strong>@s.No.</strong> <span class="small text-body-secondary">@s.MaxPuan.ToString("0.##") puan</span>
+                                @if (s.Iptal) { <span class="badge text-bg-secondary ms-1">İptal</span> }
+                                @if (!string.IsNullOrWhiteSpace(s.Metin)) { <div class="small text-body-secondary text-truncate" style="max-width: 360px">@s.Metin</div> }
+                            </td>
+                            @foreach (var c in Model.Ciktilar)
+                            {
+                                <td class="text-center">
+                                    <input type="checkbox" name="secim" value="@s.No:@c.Id" class="form-check-input" data-cikti="@c.Id" data-soru="@s.No"
+                                           checked="@s.SeciliCiktilar.Contains(c.Id)" disabled="@(c.Kaldirildi && !s.SeciliCiktilar.Contains(c.Id))" aria-label="@s.No. soru @c.Kod" />
+                                </td>
+                            }
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="d-flex flex-wrap align-items-center justify-content-end gap-2">
+            <span class="small text-warning-emphasis me-auto" id="bos-soru-uyarisi"></span>
+            <button class="btn btn-primary">Kaydet ve sınavı tamamla <i class="bi bi-check2 ms-1"></i></button>
+        </div>
+    </form>
+}
+
+@section Scripts {
+<script>
+    (() => {
+        const form = document.getElementById('cikti-formu');
+        if (!form) return;
+        const kutular = [...form.querySelectorAll('input[name="secim"]')];
+
+        // "1-5, 9" → {1,2,3,4,5,9}
+        function araligiCoz(metin) {
+            const s = new Set();
+            for (const parca of metin.split(/[,; ]+/).filter(Boolean)) {
+                const [a, b] = parca.split('-').map(x => parseInt(x));
+                if (isNaN(a)) continue;
+                for (let i = a; i <= (isNaN(b) ? a : b); i++) s.add(i);
+            }
+            return s;
+        }
+        // {1,2,3,5} → "1-3, 5"
+        function araligaCevir(dizi) {
+            const p = [];
+            for (let i = 0; i < dizi.length; i++) {
+                let j = i;
+                while (j + 1 < dizi.length && dizi[j + 1] === dizi[j] + 1) j++;
+                p.push(j > i ? `${dizi[i]}-${dizi[j]}` : `${dizi[i]}`);
+                i = j;
+            }
+            return p.join(', ');
+        }
+
+        function yenile() {
+            form.querySelectorAll('[data-hizli-giris]').forEach(g => {
+                const sorular = kutular.filter(k => k.dataset.cikti === g.dataset.hizliGiris && k.checked).map(k => +k.dataset.soru);
+                if (document.activeElement !== g) g.value = araligaCevir(sorular);
+                form.querySelector(`[data-cikti-sayaci="${g.dataset.hizliGiris}"]`).textContent = `${sorular.length} soru`;
+            });
+            const bos = [...form.querySelectorAll('[data-soru-satiri]:not(.pasif-satir)')]
+                .filter(tr => !tr.querySelector('input:checked')).map(tr => tr.dataset.soruSatiri);
+            document.getElementById('bos-soru-uyarisi').textContent = bos.length ? `Hiçbir çıktıya bağlanmamış soru numaraları: ${bos.join(', ')}` : '';
+        }
+
+        form.querySelectorAll('[data-hizli-giris]').forEach(g => {
+            const uygula = () => {
+                const secili = araligiCoz(g.value);
+                kutular.filter(k => k.dataset.cikti === g.dataset.hizliGiris).forEach(k => k.checked = secili.has(+k.dataset.soru));
+                yenile();
+            };
+            g.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); uygula(); g.blur(); } });
+            g.addEventListener('change', uygula);
+        });
+        kutular.forEach(k => k.addEventListener('change', yenile));
+        yenile();
+    })();
+</script>
+}

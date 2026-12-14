@@ -1,0 +1,15 @@
+@model TalepAlindiVM
+@{
+    ViewData["Title"] = "Talebiniz alındı";
+    Layout = "_HesapLayout";
+}
+<h2 class="h5 mb-2"><i class="bi bi-hourglass-split text-primary me-2"></i>Talebiniz alındı</h2>
+<p class="text-body-secondary small">
+    Bölüm başkanınız talebi onayladığında, aşağıdaki kodla yeni şifrenizi belirleyebilirsiniz.
+    <strong>Bu kodu not alın</strong>; tekrar gösterilmez.
+</p>
+
+<div class="talep-kodu my-4" aria-label="Talep kodu">@Model.TalepKodu</div>
+
+<a asp-action="SifreBelirle" asp-route-eposta="@Model.Eposta" class="btn btn-primary w-100">Onaylandıysa şifremi belirle</a>
+<div class="text-center mt-3 small"><a asp-action="Giris">Girişe dön</a></div>

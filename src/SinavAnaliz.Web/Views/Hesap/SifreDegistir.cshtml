@@ -1,0 +1,24 @@
+@model SifreDegistirVM
+@{
+    ViewData["Title"] = "Şifre değiştir";
+    // İlk girişte üst menü gösterilmez; kullanıcı önce şifresini belirler.
+    Layout = Model.Zorunlu ? "_HesapLayout" : "_Layout";
+}
+
+@if (Model.Zorunlu)
+{
+    <partial name="_SifreDegistirForm" model="Model" />
+    <form asp-action="Cikis" method="post" class="text-center mt-3">
+        <button class="btn btn-link btn-sm">Çıkış yap</button>
+    </form>
+}
+else
+{
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-5">
+            <div class="kart p-4"><partial name="_SifreDegistirForm" model="Model" /></div>
+        </div>
+    </div>
+}
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

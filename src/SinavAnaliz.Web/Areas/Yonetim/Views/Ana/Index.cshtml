@@ -1,0 +1,137 @@
+@model AnaVM
+@{
+    ViewData["Title"] = "Yönetim";
+    var k = Model.Kapsam;
+}
+<div class="sayfa-baslik">
+    <div>
+        <h1 class="h4 mb-1">Genel bakış</h1>
+        <p class="text-body-secondary mb-0">Aktif dönem: <strong>@(Model.AktifDonem?.Ad ?? "tanımlı değil")</strong>
+            · @string.Join(" · ", Roller.Tumu.Where(User.IsInRole).Select(Roller.GorunenAd))</p>
+    </div>
+</div>
+
+<div class="sayac-izgara mb-4">
+    <a asp-controller="Kullanicilar" asp-action="Index" class="kart sayac">
+        <span class="sayac-deger">@Model.KullaniciSayisi</span>
+        <span class="sayac-etiket">Yönettiğiniz hesap</span>
+        @if (Model.PasifKullaniciSayisi > 0) { <span class="sayac-not">+@Model.PasifKullaniciSayisi pasif</span> }
+    </a>
+    @if (k.Dekan || k.BilgiIslem)
+    {
+        <a asp-controller="Kurum" asp-action="Index" class="kart sayac">
+            <span class="sayac-deger">@Model.BolumSayisi</span>
+            <span class="sayac-etiket">Bölüm</span>
+        </a>
+    }
+    @if (k.BolumBaskani)
+    {
+        <a asp-controller="Dersler" asp-action="Index" class="kart sayac">
+            <span class="sayac-deger">@Model.DersSayisi</span>
+            <span class="sayac-etiket">Bölüm ders kataloğu</span>
+        </a>
+        <a asp-controller="Dersler" asp-action="Acilislar" class="kart sayac">
+            <span class="sayac-deger">@Model.AktifDonemAcilisSayisi</span>
+            <span class="sayac-etiket">Bu dönem açılan ders</span>
+        </a>
+        <a asp-area="" asp-controller="Rapor" asp-action="Gelenler" class="kart sayac">
+            <span class="sayac-deger">@Model.BekleyenRaporSayisi</span>
+            <span class="sayac-etiket">İnceleme bekleyen rapor</span>
+        </a>
+    }
+</div>
+
+@if (k.Dekan && Model.AktifDonem == null)
+{
+    <a asp-controller="Donemler" asp-action="Index" class="bilgi-seridi uyari mb-3">
+        <i class="bi bi-calendar-x"></i><span>Aktif dönem yok. Bir dönem açıp aktif yapın; bölümler ancak o zaman ders açabilir.</span>
+        <i class="bi bi-chevron-right ms-auto"></i>
+    </a>
+}
+@if (Model.BolognasizBolumSayisi > 0)
+{
+    <a asp-controller="Kurum" asp-action="Index" class="bilgi-seridi uyari mb-3">
+        <i class="bi bi-link-45deg"></i><span><strong>@Model.BolognasizBolumSayisi</strong> bölümün Bologna adresi girilmemiş; bu bölümler dersleri Bologna'dan aktaramaz.</span>
+        <i class="bi bi-chevron-right ms-auto"></i>
+    </a>
+}
+@if (Model.OptikTaslakVar)
+{
+    <a asp-area="" asp-controller="OptikForm" asp-action="Index" class="bilgi-seridi mb-3">
+        <i class="bi bi-upc-scan"></i><span>Yürürlüğe konmamış bir optik form şablonu taslağınız var.</span>
+        <i class="bi bi-chevron-right ms-auto"></i>
+    </a>
+}
+@if (Model.EgitmensizAcilisSayisi > 0)
+{
+    <a asp-controller="Dersler" asp-action="Acilislar" class="bilgi-seridi uyari mb-3">
+        <i class="bi bi-person-exclamation"></i><span><strong>@Model.EgitmensizAcilisSayisi</strong> açılmış dersin öğretim elemanı atanmamış.</span>
+        <i class="bi bi-chevron-right ms-auto"></i>
+    </a>
+}
+@if (Model.BekleyenRaporSayisi > 0)
+{
+    <a asp-area="" asp-controller="Rapor" asp-action="Gelenler" class="bilgi-seridi mb-3">
+        <i class="bi bi-inbox"></i><span><strong>@Model.BekleyenRaporSayisi</strong> sınav raporu bölüm başkanlığına gönderildi, incelemenizi bekliyor.</span>
+        <i class="bi bi-chevron-right ms-auto"></i>
+    </a>
+}
+@if (Model.BekleyenSifreTalebi > 0)
+{
+    <a asp-area="" asp-controller="Onay" asp-action="SifreTalepleri" class="bilgi-seridi mb-3">
+        <i class="bi bi-person-lock"></i><span><strong>@Model.BekleyenSifreTalebi</strong> şifre sıfırlama talebi onayınızı bekliyor.</span>
+        <i class="bi bi-chevron-right ms-auto"></i>
+    </a>
+}
+@if (k.BilgiIslem && !Model.YapayZekaTanimli)
+{
+    <a asp-controller="YapayZeka" asp-action="Index" class="bilgi-seridi mb-3">
+        <i class="bi bi-stars"></i><span>Yapay zekâ API anahtarı tanımlı değil; yapay zekâ özellikleri kapalı, manuel işlemler çalışır.</span>
+        <i class="bi bi-chevron-right ms-auto"></i>
+    </a>
+}
+
+<div class="row g-3">
+    @if (k.Dekan)
+    {
+        <div class="col-lg-6">
+            <div class="kart p-4 h-100">
+                <h2 class="h6 mb-3">Dekanlık: dönem başı</h2>
+                <ol class="adim-listesi mb-0">
+                    <li><a asp-controller="Donemler" asp-action="Index">Yeni dönemi açın</a> ve aktif yapın; biten dönemi kapatıp arşivleyin.</li>
+                    <li><a asp-controller="Kurum" asp-action="Index">Bölümlerin</a> Bologna adreslerini kontrol edin.</li>
+                    <li><a asp-controller="Kullanicilar" asp-action="Index">Bölüm başkanlarını</a> atayın.</li>
+                    <li><a asp-controller="Ayarlar" asp-action="Index">Not kurallarını</a> ve <a asp-area="" asp-controller="OptikForm" asp-action="Index">optik form şablonunu</a> gözden geçirin.</li>
+                </ol>
+            </div>
+        </div>
+    }
+    @if (k.BolumBaskani)
+    {
+        <div class="col-lg-6">
+            <div class="kart p-4 h-100">
+                <h2 class="h6 mb-3">Bölüm başkanlığı: dönem başı</h2>
+                <ol class="adim-listesi mb-0">
+                    <li><a asp-controller="Dersler" asp-action="Bologna">Dersleri Bologna'dan aktarın</a> ve bu dönem açın.</li>
+                    <li><a asp-controller="Kullanicilar" asp-action="Yeni">Öğretim elemanı hesaplarını</a> ekleyin; geçici şifrelerini iletin.</li>
+                    <li><a asp-controller="Dersler" asp-action="Acilislar">Dönemlik derslerde</a> öğretim elemanı eşleşmesi olmayan derslere atama yapın.</li>
+                    <li>Öğretim elemanlarının gönderdiği sınav raporlarını <a asp-area="" asp-controller="Rapor" asp-action="Gelenler">gelen raporlardan</a> inceleyin.</li>
+                </ol>
+            </div>
+        </div>
+    }
+    @if (k.BilgiIslem)
+    {
+        <div class="col-lg-6">
+            <div class="kart p-4 h-100">
+                <h2 class="h6 mb-3">Bilgi işlem</h2>
+                <ol class="adim-listesi mb-0">
+                    <li><a asp-controller="Kurum" asp-action="Index">Fakülteleri</a> tanımlayın.</li>
+                    <li><a asp-controller="Kullanicilar" asp-action="Yeni">Dekanlık hesaplarını</a> oluşturun; yönetici şifrelerini sıfırlayın.</li>
+                    <li><a asp-controller="YapayZeka" asp-action="Index">Yapay zekâ API anahtarını</a> güvenli biçimde tanımlayın.</li>
+                </ol>
+                <p class="small text-body-secondary mt-3 mb-0">Bilgi işlem rolü akademik verilere (sınav, not, rapor) erişmez.</p>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,97 @@
+@model SorularAdimiVM
+@{
+    ViewData["Title"] = $"{Model.Baslik.DersKodu} {Model.Baslik.TurAdi} · Sorular";
+}
+<partial name="_SinavBasligi" model="Model.Baslik" />
+
+<section class="kart mb-4" style="max-width: 720px" id="kitapcik-belgeleri">
+    <div class="kart-baslik d-flex flex-wrap align-items-center gap-2">
+        <i class="bi bi-file-earmark-text text-body-secondary"></i>
+        <span class="me-auto">Soru kitapçığı</span>
+        <span class="small fw-normal text-body-secondary">PDF, Word (.docx) ya da taranmış görsel (JPG/PNG)</span>
+    </div>
+    <div class="p-4">
+        <partial name="_KitapcikBelgeleri" model="(Model.Baslik.SinavId, Model.Belgeler, true)" />
+        <p class="small text-body-secondary mt-3 mb-0">Sınav soruları raporla birlikte saklanır; bölüm başkanı raporu incelerken soruları da açabilir.</p>
+    </div>
+</section>
+
+<form asp-action="Sorular" asp-route-id="@Model.Baslik.SinavId" method="post" class="kart p-4" style="max-width: 720px" id="sorular-formu">
+    <h2 class="h6 mb-1">Sorular ve puan değerleri</h2>
+    <p class="small text-body-secondary mb-4">
+        Ölçme ve Değerlendirme Yönergesi Madde 5'e göre yazılı sınavda en az 5 soru olmalı, bir sorunun değeri 30 puanı aşmamalı ve toplam 100 olmalı.
+    </p>
+
+    @if (Model.PuanGirilmis)
+    {
+        <div class="alert alert-info small py-2"><i class="bi bi-info-circle me-1"></i>Puanlar girilmiş. Soru silerseniz o sorunun puanları da silinir.</div>
+    }
+
+    <div id="soru-listesi" class="soru-puanlari mb-3">
+        @for (var i = 0; i < Model.Puanlar.Count; i++)
+        {
+            <div class="soru-puani" data-soru>
+                <label class="form-label small mb-1">@(i + 1). soru</label>
+                <div class="input-group input-group-sm">
+                    <input name="puan" value="@Model.Puanlar[i].ToString("0.##")" inputmode="decimal" class="form-control" aria-label="@(i + 1). soru puanı" />
+                    <button type="button" class="btn btn-outline-secondary" data-soru-sil title="Soruyu kaldır" aria-label="@(i + 1). soruyu kaldır"><i class="bi bi-x"></i></button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="soru-ekle"><i class="bi bi-plus me-1"></i>Soru ekle</button>
+        <button type="button" class="btn btn-sm btn-link" id="esit-dagit">Puanları eşit dağıt</button>
+        <span class="ms-auto">Toplam: <strong id="toplam-puan">—</strong> / 100</span>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2">
+        <a asp-controller="Ders" asp-action="Detay" asp-route-id="@Model.Baslik.AcilisId" class="btn btn-outline-secondary">Vazgeç</a>
+        <button class="btn btn-primary">Kaydet ve devam et <i class="bi bi-arrow-right ms-1"></i></button>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    (() => {
+        const liste = document.getElementById('soru-listesi');
+        const toplam = document.getElementById('toplam-puan');
+        const sayi = v => parseFloat(String(v).replace(',', '.')) || 0;
+
+        function yenile() {
+            const satirlar = [...liste.querySelectorAll('[data-soru]')];
+            satirlar.forEach((s, i) => s.querySelector('label').textContent = `${i + 1}. soru`);
+            const t = satirlar.reduce((a, s) => a + sayi(s.querySelector('input').value), 0);
+            toplam.textContent = t.toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+            toplam.className = Math.abs(t - 100) < 0.005 ? 'text-success' : 'text-danger';
+            satirlar.forEach(s => s.querySelector('input').classList.toggle('is-invalid', sayi(s.querySelector('input').value) > 30));
+        }
+        function baglat(s) {
+            s.querySelector('input').addEventListener('input', yenile);
+            s.querySelector('[data-soru-sil]').addEventListener('click', () => {
+                if (liste.querySelectorAll('[data-soru]').length > 1) { s.remove(); yenile(); }
+            });
+        }
+        liste.querySelectorAll('[data-soru]').forEach(baglat);
+
+        document.getElementById('soru-ekle').addEventListener('click', () => {
+            const yeni = liste.lastElementChild.cloneNode(true);
+            yeni.querySelector('input').value = '';
+            liste.append(yeni);
+            baglat(yeni);
+            yenile();
+            yeni.querySelector('input').focus();
+        });
+        document.getElementById('esit-dagit').addEventListener('click', () => {
+            const girdiler = [...liste.querySelectorAll('[data-soru] input')];
+            const pay = Math.floor(10000 / girdiler.length) / 100;          // iki basamağa aşağı yuvarla
+            girdiler.forEach((g, i) => g.value = (i === girdiler.length - 1
+                ? Math.round((100 - pay * (girdiler.length - 1)) * 100) / 100   // kalan son soruya
+                : pay).toLocaleString('tr-TR'));
+            yenile();
+        });
+        yenile();
+    })();
+</script>
+}
